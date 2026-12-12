@@ -13,6 +13,7 @@
     "test:unit": "vitest run tests/unit",
     "test:watch": "vitest",
     "db:setup": "node src/scripts/run-db-setup.js",
+    "demo": "node src/scripts/seed-demo.js",
     "scrape:diario": "node ./src/scripts/run-scrapers.js --mode=diario",
     "scrape:frequente": "node ./src/scripts/run-scrapers.js --mode=frequente"
   },
