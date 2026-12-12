@@ -1,0 +1,101 @@
+name: divismart
+
+services:
+  redis:
+    image: redis:alpine
+    container_name: redis_cache
+    restart: always
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  db:
+    image: postgres:17
+    container_name: postgres_db
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  db-setup:
+    image: divismart-backend:${DIVISMART_TAG:?Informe DIVISMART_TAG}
+    pull_policy: never
+    container_name: db_setup
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST_DB: db
+      DIVISMART_STATE_DIR: /var/lib/divismart
+    volumes:
+      - ./state:/var/lib/divismart
+    command: npm run db:setup
+
+  scraper-daily:
+    image: divismart-backend:${DIVISMART_TAG:?Informe DIVISMART_TAG}
+    pull_policy: never
+    container_name: scraper_daily
+    depends_on:
+      db-setup:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST_DB: db
+      DIVISMART_STATE_DIR: /var/lib/divismart
+      NODE_OPTIONS: --max-http-header-size=65536
+    volumes:
+      - ./state:/var/lib/divismart
+    command: npm run scrape:diario
+
+  scraper-frequent:
+    image: divismart-backend:${DIVISMART_TAG:?Informe DIVISMART_TAG}
+    pull_policy: never
+    container_name: scraper_frequent
+    depends_on:
+      db-setup:
+        condition: service_completed_successfully
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST_DB: db
+      NODE_OPTIONS: --max-http-header-size=65536
+    command: npm run scrape:frequente
+
+  app:
+    image: divismart-backend:${DIVISMART_TAG:?Informe DIVISMART_TAG}
+    pull_policy: never
+    container_name: express_server
+    restart: always
+    ports:
+      - "${V_PORT:-3001}:3001"
+    depends_on:
+      db-setup:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      POSTGRES_HOST_DB: db
+      REDIS_URL: redis://redis:6379
+      NODE_OPTIONS: --max-http-header-size=65536
+    command: npm start
+
+volumes:
+  pgdata:

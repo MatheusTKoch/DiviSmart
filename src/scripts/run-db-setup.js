@@ -5,6 +5,7 @@ import fs from "fs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const stateDir = process.env.DIVISMART_STATE_DIR || __dirname;
 
 const ORDEM_DATABASE = [
   "noticias_table.js",
@@ -46,8 +47,11 @@ async function rodarScript(diretorio, arquivo) {
 
 async function executarSetupBanco() {
   try {
+    if (process.env.DIVISMART_STATE_DIR) {
+      fs.mkdirSync(stateDir, { recursive: true });
+    }
     const DB_INITIALIZED_LOCK = path.join(
-      __dirname,
+      stateDir,
       ".database_initialized.lock",
     );
 

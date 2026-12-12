@@ -5,6 +5,14 @@ import fs from "fs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const stateDir = process.env.DIVISMART_STATE_DIR || __dirname;
+
+function caminhoLock(nome) {
+  if (process.env.DIVISMART_STATE_DIR) {
+    fs.mkdirSync(stateDir, { recursive: true });
+  }
+  return path.join(stateDir, nome);
+}
 
 //Configuração de execução diaria/frequente
 const args = process.argv.slice(2);
@@ -60,14 +68,14 @@ async function executarScrapers() {
     // Define o escopo com base no modo
     if (modo === "diario") {
       arquivosParaRodar = scrapersDiarios;
-      lockFile = path.join(__dirname, ".scraper_daily_last_run.lock");
+      lockFile = caminhoLock(".scraper_daily_last_run.lock");
       console.log(`\n=== Iniciando Scrapers Diários (Modo: ${modo}) ===`);
     } else if (modo === "frequente") {
       arquivosParaRodar = scrapersFrequentes;
       console.log(`\n=== Iniciando Scrapers Frequentes (Modo: ${modo}) ===`);
     } else {
       arquivosParaRodar = [...new Set([...scrapersDiarios, ...scrapersFrequentes])];
-      lockFile = path.join(__dirname, ".scraper_last_run.lock");
+      lockFile = caminhoLock(".scraper_last_run.lock");
       console.log(`\n=== Iniciando TODOS os Scrapers (Modo: Geral) ===`);
     }
 
