@@ -2,34 +2,50 @@
 import { Motion } from "@motionone/vue";
 import Header from "./UI/Header.vue";
 import Footer from "./UI/Footer.vue";
-import Toast from "./UI/Toast.vue";
-import { ref } from "vue";
 import { onMounted } from "vue";
 import api from "../api/main";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
 
+const fadeInViewOptions = { once: true, amount: 0.35 };
+
+const modules = [
+  {
+    title: "Dashboard",
+    text: "Cotações, notícias da B3 e um atalho para a carteira.",
+    icon: "M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z",
+  },
+  {
+    title: "Carteira",
+    text: "Crie e organize as carteiras que você acompanha.",
+    icon: "M200-200v-560 560Zm0 80q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v100h-80v-100H200v560h560v-100h80v100q0 33-23.5 56.5T760-120H200Zm320-160q-33 0-56.5-23.5T440-360v-240q0-33 23.5-56.5T520-680h280q33 0 56.5 23.5T880-600v240q0 33-23.5 56.5T800-280H520Zm280-80v-240H520v240h280Zm-160-60q25 0 42.5-17.5T700-480q0-25-17.5-42.5T640-540q-25 0-42.5 17.5T580-480q0 25 17.5 42.5T640-420Z",
+  },
+  {
+    title: "Acompanhamento",
+    text: "Veja a divisão entre renda fixa, ações e FIIs.",
+    icon: "M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480H480v400Zm0-80v-320h320q0 66-24.5 123t-67 100.5q-42.5 43.5-99 68.5T480-160Zm0-400v-320q66 0 123 24.5t99.5 68.5q42.5 44 67 100.5T794-560H480Z",
+  },
+  {
+    title: "Dividendos",
+    text: "Proventos da carteira por período, com gráfico e detalhamento.",
+    icon: "M444-200h70v-50q50-9 86-39t36-89q0-42-24-77t-96-61q-60-20-83-35t-23-41q0-26 18.5-41t53.5-15q32 0 50 15.5t26 38.5l64-26q-11-35-40.5-61T516-710v-50h-70v50q-50 11-78 44t-28 74q0 47 27.5 76t86.5 50q63 23 87.5 41t24.5 47q0 33-23.5 48.5T486-314q-33 0-58.5-20.5T390-396l-66 26q14 48 43.5 77.5T444-252v52Zm36 120q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z",
+  },
+  {
+    title: "Análise de Ativos",
+    text: "Ativos da carteira e indicadores fundamentalistas.",
+    icon: "M280-280h80v-200h-80v200Zm160 0h80v-400h-80v400Zm160 0h80v-320h-80v320ZM200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0-560v560-560Z",
+  },
+  {
+    title: "Relatórios",
+    text: "PDF e gráficos por carteira e período.",
+    icon: "M120-120v-80l80-80v160h-80Zm160 0v-240l80-80v320h-80Zm160 0v-320l80 81v239h-80Zm160 0v-239l80-80v319h-80Zm160 0v-400l80-80v480h-80ZM120-327v-113l280-280 160 160 280-280v113L560-447 400-607 120-327Z",
+  },
+];
+
 onMounted(() => {
   verifyUser();
 });
-
-let email = ref("");
-let senha = ref("");
-let showPassword = ref(false);
-
-const showToast = ref(false);
-const toastMsg = ref("");
-const toastSucesso = ref(false);
-
-function triggerToast(message: string, success: boolean = false) {
-  toastMsg.value = message;
-  toastSucesso.value = success;
-  showToast.value = true;
-  setTimeout(() => {
-    showToast.value = false;
-  }, 3000);
-}
 
 async function verifyUser() {
   try {
@@ -40,53 +56,43 @@ async function verifyUser() {
       }
       router.push("menu");
     }
-  } catch (err) {
-    console.log("Sessão expirada ou usuário não logado");
+  } catch {
     localStorage.removeItem("user_name");
   }
 }
 
-const togglePassword = () => {
-  showPassword.value = !showPassword.value;
-};
-
-async function login() {
-  if (email.value === "" || senha.value === "") {
-    triggerToast("Preencha todos os campos!");
-    return;
-  }
-
-  try {
-    const res = await api.post("/users_login", {
-      email: email.value,
-      senha: senha.value,
-    });
-
-    if (res.status === 200) {
-      router.push("menu");
-    }
-  } catch (err: any) {
-    const msg = err.response?.data || "Erro ao conectar ao servidor";
-    triggerToast(msg);
-  }
+function openDemo() {
+  router.push("/demo");
 }
 </script>
 
 <template>
   <div class="app-shell">
-    <Header />
+    <Header :show-login="true" :show-register="true" />
 
-    <Toast v-if="showToast" :sucesso="toastSucesso">
-      {{ toastMsg }}
-    </Toast>
+    <main class="landing">
+      <section class="hero">
+        <Motion
+          class="hero-copy"
+          :initial="{ opacity: 0, x: -40 }"
+          :animate="{ opacity: 1, x: 0 }"
+          :transition="{ duration: 0.8, easing: 'ease-out' }"
+        >
+          <h1 class="main-title">
+            Seu Guia Inteligente de <br />
+            <span class="gradient-text">Dividendos e Investimentos</span>
+          </h1>
+          <p class="description">
+            Acompanhe seus ganhos, visualize dividendos e maximize o retorno dos
+            seus investimentos – tudo em um só lugar.
+          </p>
+          <div class="actions">
+            <button class="btn-secondary" type="button" @click="openDemo">
+              Ver Demonstração
+            </button>
+          </div>
+        </Motion>
 
-    <main class="hero-grid">
-      <Motion
-        class="hero-content"
-        :initial="{ opacity: 0, x: -40 }"
-        :animate="{ opacity: 1, x: 0 }"
-        :transition="{ duration: 0.8, easing: 'ease-out' }"
-      >
         <div class="hero-visual">
           <Motion
             class="glass-card"
@@ -110,105 +116,55 @@ async function login() {
             <div class="glow-effect"></div>
           </Motion>
         </div>
-        <h1 class="main-title">
-          Seu Guia Inteligente de <br />
-          <span class="gradient-text">Dividendos e Investimentos</span>
-        </h1>
-        <p class="description">
-          Acompanhe seus ganhos, visualize dividendos e maximize o retorno dos
-          seus investimentos – tudo em um só lugar.
-        </p>
+      </section>
 
-        <div class="actions">
-          <Motion
-            tag="button"
-            :hover="{ scale: 1.05 }"
-            :press="{ scale: 0.95 }"
-            class="btn-primary"
+      <section class="modules" aria-label="O que o DiviSmart faz">
+        <Motion
+          v-for="(mod, index) in modules"
+          :key="mod.title"
+          class="module-card"
+          :initial="{ opacity: 0, x: -40 }"
+          :in-view="{ opacity: 1, x: 0 }"
+          :in-view-options="fadeInViewOptions"
+          :transition="{
+            duration: 0.6,
+            easing: 'ease-out',
+            delay: index * 0.08,
+          }"
+        >
+          <svg
+            class="module-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            height="28"
+            viewBox="0 -960 960 960"
+            width="28"
+            fill="currentColor"
+            aria-hidden="true"
           >
-            <RouterLink to="/register" class="link"
-              >Criar Conta Gratuita</RouterLink
-            >
-          </Motion>
-          <button class="btn-secondary" @click="router.push('/demo')">
+            <path :d="mod.icon" />
+          </svg>
+          <h2>{{ mod.title }}</h2>
+          <p>{{ mod.text }}</p>
+        </Motion>
+      </section>
+
+      <section class="final-band">
+        <Motion
+          tag="div"
+          class="final-cta"
+          :initial="{ opacity: 0, x: -40 }"
+          :in-view="{ opacity: 1, x: 0 }"
+          :in-view-options="fadeInViewOptions"
+          :transition="{ duration: 0.6, easing: 'ease-out' }"
+        >
+          <p>
+            Percorra carteira, dividendos e relatórios com dados de demonstração.
+          </p>
+          <button class="btn-secondary" type="button" @click="openDemo">
             Ver Demonstração
           </button>
-        </div>
-      </Motion>
-
-      <Motion
-        tag="div"
-        class="login-card auth-card centered-card"
-        :initial="{ opacity: 0, y: 20 }"
-        :animate="{ opacity: 1, y: 0 }"
-        :transition="{ duration: 0.6 }"
-      >
-        <div class="card-header">
-          <h1 class="titulo">Bem-vindo de volta</h1>
-          <p class="subtitulo">Acesse sua conta DiviSmart</p>
-        </div>
-
-        <form class="conteudo stack" @submit.prevent="login">
-          <div class="field-group input-group">
-            <label for="email" class="field-label">E-mail</label>
-            <input
-              type="email"
-              id="email"
-              v-model="email"
-              placeholder="seu@email.com.br"
-              class="field-input"
-              required
-            />
-          </div>
-
-          <div class="field-group input-group">
-            <label for="password" class="field-label">Senha</label>
-            <div class="password-wrapper">
-              <input
-                :type="showPassword ? 'text' : 'password'"
-                id="password"
-                v-model="senha"
-                @keypress.enter="login"
-                placeholder="••••••••"
-                class="field-input"
-                required
-              />
-            </div>
-          </div>
-
-          <div class="pass-options">
-            <label class="checkbox-container">
-              <input type="checkbox" @change="togglePassword" />
-              <span class="checkmark"></span>
-              Mostrar Senha
-            </label>
-            <RouterLink to="/forgot-password" class="forgot-link">Esqueceu a senha?</RouterLink>
-          </div>
-
-          <button class="button-primary btn-login" type="submit">
-            Entrar
-            <svg
-              class="login_icon"
-              xmlns="http://www.w3.org/2000/svg"
-              height="20"
-              viewBox="0 -960 960 960"
-              width="20"
-              fill="currentColor"
-            >
-              <path
-                d="M480-120v-80h280v-560H480v-80h280q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H480Zm-80-160-55-58 102-102H120v-80h327L345-622l55-58 200 200-200 200Z"
-              />
-            </svg>
-          </button>
-        </form>
-
-        <p class="footer-text">
-          Não é cadastrado?
-          <RouterLink to="/register" class="signup-link"
-            >Crie sua conta</RouterLink
-          >
-        </p>
-      </Motion>
+        </Motion>
+      </section>
     </main>
 
     <Footer />
@@ -216,17 +172,19 @@ async function login() {
 </template>
 
 <style scoped>
-.hero-grid {
-  flex: 1;
+.landing {
+  width: 100%;
+}
+
+.hero {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
   align-items: center;
-  padding: 1.5rem 5% 2.5rem;
+  padding: 2rem 5% 3rem;
   gap: 2rem;
   max-width: 1400px;
   margin: 0 auto;
   width: 100%;
-  min-height: 0;
 }
 
 .main-title {
@@ -235,16 +193,6 @@ async function login() {
   font-weight: 700;
   margin-bottom: 0.8rem;
   color: var(--text-main);
-}
-
-.card-header .titulo {
-  font-size: 1.5rem;
-  margin-bottom: 4px;
-}
-
-.card-header .subtitulo {
-  font-size: 0.9rem;
-  margin-bottom: 1.25rem;
 }
 
 .gradient-text {
@@ -268,16 +216,6 @@ async function login() {
   flex-wrap: wrap;
 }
 
-.btn-primary {
-  background: var(--gradient-accent);
-  border: none;
-  padding: 0.9rem 1.8rem;
-  border-radius: var(--radius-md);
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 10px 20px -5px rgba(59, 130, 246, 0.4);
-}
-
 .btn-secondary {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -292,11 +230,6 @@ async function login() {
 .btn-secondary:hover {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.16);
-}
-
-.link {
-  color: white;
-  text-decoration: none;
 }
 
 .hero-visual {
@@ -337,107 +270,81 @@ async function login() {
   pointer-events: none;
 }
 
-.login-card {
+.modules {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0.5rem 5% 2.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.module-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  backdrop-filter: blur(14px);
-  padding: 1.75rem;
   border-radius: var(--radius-xl);
-  width: 100%;
-  max-width: 400px;
-  margin-left: auto;
+  padding: 1.5rem;
+  backdrop-filter: blur(14px);
   box-shadow: var(--shadow-soft);
 }
 
-.conteudo {
+.module-icon {
+  color: var(--accent-soft);
+  margin-bottom: 0.85rem;
+}
+
+.module-card h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0 0 0.45rem;
+  color: var(--text-main);
+}
+
+.module-card p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+
+.final-band {
+  max-width: 1400px;
+  margin: 0 auto 2.5rem;
+  padding: 0 5%;
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
 }
 
-.input-group {
+.final-cta {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 0.25rem;
-  width: 100%;
-}
-
-.input-group label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-soft);
-  text-align: left;
-  padding-left: 4px;
-}
-
-.pass-options {
-  display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.5rem;
-  font-size: 0.85rem;
-  width: 100%;
-  gap: 0.75rem;
+  gap: 1.5rem;
+  padding: 1.75rem 1.5rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-soft);
 }
 
-.checkbox-container {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  color: var(--text-muted);
-  user-select: none;
+.final-cta p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 1.05rem;
+  line-height: 1.5;
+  max-width: 36rem;
 }
 
-.forgot-link {
-  color: var(--accent-soft);
-  text-decoration: none;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.forgot-link:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-.btn-login {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-
-.footer-text {
-  margin-top: 1.25rem;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  text-align: center;
-}
-
-.signup-link {
-  color: var(--accent-soft);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.signup-link:hover {
-  color: var(--accent);
-  text-decoration: underline;
+@media (max-width: 1024px) {
+  .modules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 640px) {
-  .hero-grid {
+  .hero {
     grid-template-columns: 1fr;
     padding: 1.5rem 1rem 2rem;
     gap: 1.75rem;
-  }
-
-  .hero-content {
-    width: 100%;
   }
 
   .hero-visual {
@@ -452,51 +359,24 @@ async function login() {
     font-size: 1.7rem;
   }
 
-  .actions {
-    flex-direction: column;
-    width: 100%;
-  }
-
-  .btn-primary,
+  .actions,
   .btn-secondary {
     width: 100%;
-    text-align: center;
   }
 
-  .login-card {
-    padding: 1.5rem 1.25rem;
-    max-width: 100%;
-    margin: 0;
-  }
-
-  .pass-options {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-}
-
-@media (min-width: 641px) and (max-width: 1024px) {
-  .hero-grid {
+  .modules {
     grid-template-columns: 1fr;
-    text-align: center;
-    padding: 2.5rem 5% 2.5rem;
-    gap: 2.5rem;
+    padding: 0.5rem 1rem 2rem;
   }
 
-  .actions {
-    justify-content: center;
+  .final-band {
+    padding: 0 1rem;
   }
 
-  .description {
-    margin: 0 auto 1.75rem;
-  }
-
-  .login-card {
-    margin: 0 auto;
-  }
-
-  .main-chart {
-    max-width: 280px;
+  .final-cta {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1.5rem 1.25rem;
   }
 }
 </style>

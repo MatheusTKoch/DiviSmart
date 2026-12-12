@@ -4,6 +4,7 @@ import { useRouter } from "vue-router";
 import Toast from "../UI/Toast.vue";
 import api from "../../api/main";
 import { Motion } from "@motionone/vue";
+import Header from "../UI/Header.vue";
 
 const router = useRouter();
 
@@ -92,7 +93,10 @@ async function register() {
 </script>
 
 <template>
-  <div class="page-center app-shell">
+  <div class="app-shell auth-layout">
+    <Header :show-login="true" />
+
+    <div class="page-center auth-body">
     <Toast v-if="showToast" :sucesso="toastSucesso" position="center">
       {{ toastMsg }}
     </Toast>
@@ -212,13 +216,26 @@ async function register() {
 
       <p class="footer-text">
         Já tem uma conta?
-        <RouterLink to="/" class="signup-link">Faça login</RouterLink>
+        <RouterLink to="/login" class="signup-link">Faça login</RouterLink>
       </p>
     </Motion>
+    </div>
   </div>
 </template>
 
 <style scoped>
+.auth-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
 .register-card {
   width: 100%;
   max-width: 520px;

@@ -2,6 +2,7 @@ import { createWebHistory, createRouter } from "vue-router";
 
 import HomeView from "./components/Home.vue";
 import NotFoundView from "./components/Utilitarios/NotFound.vue";
+import LoginView from "./components/Forms/Login.vue";
 import RegisterView from "./components/Forms/Register.vue";
 import ForgotPasswordView from "./components/Forms/ForgotPassword.vue";
 import ResetPasswordView from "./components/Forms/ResetPassword.vue";
@@ -16,6 +17,7 @@ import DemoLoginView from "./components/Utilitarios/DemoLogin.vue";
 
 const routes = [
   { path: "/", name: "home", component: HomeView },
+  { path: "/login", name: "login", component: LoginView },
   { path: "/demo", name: "demo", component: DemoLoginView},
   { path: "/register", name: "register", component: RegisterView },
   { path: "/forgot-password", name: "forgot-password", component: ForgotPasswordView },

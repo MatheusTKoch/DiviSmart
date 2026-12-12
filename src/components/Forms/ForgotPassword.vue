@@ -74,7 +74,7 @@ async function sendResetLink() {
 
       <p class="footer-text">
         Lembrou da senha?
-        <RouterLink to="/" class="login-link">Faça login</RouterLink>
+        <RouterLink to="/login" class="login-link">Faça login</RouterLink>
       </p>
     </Motion>
   </div>

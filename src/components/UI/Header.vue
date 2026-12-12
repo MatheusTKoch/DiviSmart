@@ -14,6 +14,7 @@ function toggleDropdown() {
 
 defineProps({
   showLogin: Boolean,
+  showRegister: Boolean,
   showPerfil: Boolean,
   showLogout: {
     type: Boolean,
@@ -53,6 +54,13 @@ function clearUser() {
           @click="router.push('/login')"
         >
           Login
+        </button>
+        <button
+          v-if="showRegister"
+          class="btn-register"
+          @click="router.push('/register')"
+        >
+          Registrar
         </button>
 
                 <div v-if="showPerfil && showLogout" class="profile-dropdown-container">
@@ -163,6 +171,22 @@ function clearUser() {
   background: #f8fafc;
   color: #020617;
   border-color: #f8fafc;
+}
+
+.btn-register {
+  background: var(--gradient-accent);
+  border: none;
+  color: #fff;
+  padding: 8px 20px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.3s ease, transform 0.3s ease;
+}
+
+.btn-register:hover {
+  filter: brightness(1.08);
 }
 
 .logout-icon {
@@ -295,6 +319,7 @@ function clearUser() {
   }
 
   .btn-action,
+  .btn-register,
   .btn-logout {
     padding: 6px 14px;
     font-size: 0.8rem;
