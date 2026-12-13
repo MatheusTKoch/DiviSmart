@@ -27,72 +27,44 @@ DiviSmart oferece uma interface moderna e responsiva para:
 
 A arquitetura do projeto foi definida para separar claramente interface, regras de negócio e persistência:
 
-- **Front-end SPA:** a interface é construída em Vue 3, com roteamento cliente a cliente via Vue Router.
-- **Back-end HTTP:** a API em Express concentra autenticação, recuperação de senha e acesso aos dados.
+- **Front-end SPA:** a interface é construída em Vue 3, com roteamento cliente a cliente via Vue Router. O Node permanece só como ferramenta de build (Vite).
+- **Back-end HTTP:** um binário Go (`divismart api`) concentra autenticação, recuperação de senha e acesso aos dados. A porta continua 3001.
 - **Persistência principal:** PostgreSQL armazena usuários, carteiras, ativos, dividendos e demais registros do domínio.
-- **Sessões e estado efêmero:** Redis é usado como store de sessão com `connect-redis`.
-- **Atualização de dados externos:** scripts Node executam setup do banco e scraping de fontes financeiras.
-- **Execução em containers:** o ambiente é orquestrado com Docker Compose, com serviços separados para app, banco, Redis, setup e scraper.
+- **Autenticação:** token HMAC no header `Authorization: Bearer`, compatível com os tokens já emitidos. Não há sessão em Redis.
+- **Atualização de dados externos:** o mesmo binário executa `dbsetup`, `scrape` e `seed`.
+- **Execução em containers:** Docker Compose sobe Postgres, o setup do banco, os scrapers e a API (`divismart_api`).
 - **Segurança de credenciais:** senhas são armazenadas com hash bcrypt e o fluxo de recuperação usa token temporário com expiração.
 
 ## Recursos
 
 - **Interface VueJS:** Front-end dinâmico e responsivo.
 - **Banco de Dados PostgreSQL:** Armazenamento dos dados de domínio.
-- **Redis:** Gerenciamento de sessões e estado temporário.
-- **Scraping com Cheerio:** Coleta de dados financeiros e cotações atualizadas.
+- **Scraping:** coleta de dados financeiros e cotações no processo Go.
 - **Relatórios Financeiros:** Visualização de valorização e desempenho dos ativos.
 
 ## Tecnologias
 
 - **Front-end:** Vue 3, Vite, Vue Router
-- **Back-end/Scripts:** Node.js, Express
-- **Banco de Dados:** PostgreSQL, Redis
-- **Web Scraping:** Cheerio, Axios
-- **Autenticação e sessão:** express-session, connect-redis, bcrypt
+- **Back-end:** Go
+- **Banco de Dados:** PostgreSQL
+- **Autenticação:** token HMAC e bcrypt
 - **Containerização:** Docker, Docker Compose
 
 ## Pré-requisitos
 
 Para executar o DiviSmart, você precisará ter instalado:
 
-- [Node.js](https://nodejs.org/) (v14 ou superior) e [npm](https://www.npmjs.com/)
-- [Docker](https://www.docker.com/) e Docker Compose (recomendado para um ambiente de desenvolvimento completo), ou [PostgreSQL](https://www.postgresql.org/) e [Redis](https://redis.io/) instalados localmente.
+- [Node.js](https://nodejs.org/) 22 e [npm](https://www.npmjs.com/), para o frontend
+- [Go](https://go.dev/) 1.27, para rodar a API fora do Docker
+- [Docker](https://www.docker.com/) e Docker Compose (recomendado), ou [PostgreSQL](https://www.postgresql.org/) 17 local
 
 ## Configuração de Ambiente
 
 Crie um arquivo `.env` na raiz do projeto, baseado no `.env.example`, e preencha as variáveis de ambiente:
 
-```
-POSTGRES_DB=
-POSTGRES_USER=
-POSTGRES_PASSWORD=
-POSTGRES_HOST_DB=
-PORT=
-SESSION_SECRET=
-V_PORT=
-URL_ACOES=
-URL_FII=
-URL_TESOURO=
-URL_COTACOES=
-URL_ACOES_DIVIDENDOS=
-URL_FII_DIVIDENDOS=
-VITE_EMAIL_HOST=
-VITE_EMAIL_PORT=
-VITE_EMAIL_SECURE=
-VITE_EMAIL_USER=
-VITE_EMAIL_PASS=
-VITE_EMAIL_FROM=
-```
-*   `POSTGRES_DB`: Nome do banco de dados PostgreSQL.
-*   `POSTGRES_USER`: Usuário do banco de dados PostgreSQL.
-*   `POSTGRES_PASSWORD`: Senha do banco de dados PostgreSQL.
-*   `POSTGRES_HOST_DB`: Host do banco de dados PostgreSQL.
-*   `PORT`: Porta do banco de dados PostgreSQL.
-*   `SESSION_SECRET`: Chave secreta para as sessões do Express.
-*   `V_PORT`: Porta para a API do Express.
-*   `URL_ACOES`, `URL_FII`, `URL_TESOURO`, `URL_COTACOES`, `URL_ACOES_DIVIDENDOS`, `URL_FII_DIVIDENDOS`: URLs para os scrapers.
-*   `VITE_EMAIL_HOST`, `VITE_EMAIL_PORT`, `VITE_EMAIL_SECURE`, `VITE_EMAIL_USER`, `VITE_EMAIL_PASS`, `VITE_EMAIL_FROM`: Configurações para o serviço de envio de e-mail (Resend).
+Use [.env.example](.env.example) como base. O arquivo completo lista Postgres, `PORT` (porta HTTP da API, padrão 3001), `V_PORT` (porta publicada no host), `SESSION_SECRET` (assinatura do token), origens CORS, URLs dos scrapers e `SMTP_*` para o e-mail de redefinição de senha.
+
+`URL_TESOURO` e `URL_COTACOES` continuam no exemplo e não são lidas: o Tesouro entra pelo CSV embutido no binário e as cotações vêm do Yahoo.
 
 ## Instalação e Execução
 
@@ -117,23 +89,22 @@ npm install
 docker compose up --build
 ```
 
-Isso inicia os serviços de PostgreSQL, Redis, setup do banco, scraper e a aplicação Express.
+Isso inicia PostgreSQL, o setup do banco, os scrapers e a API Go no container `divismart_api`.
 
 ### 4. Execução local (Alternativa sem Docker Compose)
 
-#### Configuração do Banco de Dados e Scraping
-
-Para preparar o banco de dados e atualizar os dados externos:
+Na raiz do repositório, com o `.env` apontando o Postgres:
 
 ```bash
-npm run db:setup
-npm run scrape
+go run ./backend/cmd/divismart dbsetup
+go run ./backend/cmd/divismart scrape --mode=diario
+go run ./backend/cmd/divismart api
 ```
 
-#### Iniciar a API do Express
+A conta demonstrativa, depois que o catálogo existir:
 
 ```bash
-npm start
+go run ./backend/cmd/divismart seed
 ```
 
 #### Iniciar o Frontend (Vue.js)
@@ -141,7 +112,8 @@ npm start
 ```bash
 npm run dev
 ```
-O aplicativo estará disponível em `http://localhost:3000` (ou a porta configurada no Vite).
+
+O aplicativo fica no endereço que o Vite imprimir. A API padrão do cliente é `http://localhost:3001`, ou `VITE_API_URL`.
 
 ## Próximos Passos
 

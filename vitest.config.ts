@@ -12,7 +12,6 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "html"],
       include: ["src/**/*.{js,ts,vue}"],
-      exclude: ["src/server.js", "src/scripts/run-*.js"],
     },
   },
 });

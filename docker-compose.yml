@@ -1,17 +1,4 @@
 services:
-  # Serviço do Redis
-  redis:
-    image: redis:alpine
-    container_name: redis_cache
-    restart: always
-    ports:
-      - "6379:6379"
-    deploy:
-      resources:
-        limits:
-          memory: 128M
-
-  # Serviço do Banco de Dados
   db:
     image: postgres:17
     container_name: postgres_db
@@ -32,7 +19,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # Serviço de Setup do Banco de Dados
   db-setup:
     build: .
     container_name: db_setup
@@ -41,12 +27,13 @@ services:
         condition: service_healthy
     env_file:
       - .env
+    environment:
+      POSTGRES_HOST_DB: db
+      DIVISMART_STATE_DIR: /var/lib/divismart
     volumes:
-      - .:/usr/src/app
-      - /usr/src/app/node_modules
-    command: npm run db:setup
+      - ./state:/var/lib/divismart
+    command: ["divismart", "dbsetup"]
 
-  # Serviço dos Scrapers
   scraper-daily:
     build: .
     container_name: scraper_daily
@@ -56,11 +43,11 @@ services:
     env_file:
       - .env
     environment:
-      - NODE_OPTIONS=--max-http-header-size=65536  
+      POSTGRES_HOST_DB: db
+      DIVISMART_STATE_DIR: /var/lib/divismart
     volumes:
-      - .:/usr/src/app
-      - /usr/src/app/node_modules
-    command: npm run scrape:diario
+      - ./state:/var/lib/divismart
+    command: ["divismart", "scrape", "--mode=diario"]
 
   scraper-frequent:
     build: .
@@ -71,36 +58,24 @@ services:
     env_file:
       - .env
     environment:
-      - NODE_OPTIONS=--max-http-header-size=65536
-    volumes:
-      - .:/usr/src/app
-      - /usr/src/app/node_modules
-    command: npm run scrape:frequente
+      POSTGRES_HOST_DB: db
+    command: ["divismart", "scrape", "--mode=frequente"]
 
-  # Serviço do Servidor Express
-  # V_PORT = porta no host (nginx); container escuta sempre em 3001
   app:
     build: .
-    container_name: express_server
+    container_name: divismart_api
     restart: always
     ports:
       - "${V_PORT:-3001}:3001"
     depends_on:
       db-setup:
         condition: service_completed_successfully
-      redis:
-        condition: service_started
     env_file:
       - .env
     environment:
-      - NODE_ENV=production
-      - PORT=3001
-      - REDIS_URL=redis://redis:6379
-      - NODE_OPTIONS=--max-http-header-size=65536
-    volumes:
-      - .:/usr/src/app
-      - /usr/src/app/node_modules
-    command: npm start
+      PORT: "3001"
+      POSTGRES_HOST_DB: db
+    command: ["divismart", "api"]
 
 volumes:
   pgdata:

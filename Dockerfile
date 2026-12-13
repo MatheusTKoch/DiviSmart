@@ -1,23 +1,25 @@
-FROM node:22
+FROM golang:1.27.5-alpine AS build
 
-WORKDIR /usr/src/app
+WORKDIR /src
+ENV GOTOOLCHAIN=local
+COPY backend/go.mod backend/go.sum ./
+RUN go mod download
+COPY backend/ ./
+RUN CGO_ENABLED=0 go build -o /out/divismart ./cmd/divismart
 
-COPY package.json package-lock.json ./
+FROM alpine:3.22
 
-RUN npm ci --omit=dev \
-  && npm cache clean --force
-
-COPY src/server.js ./src/server.js
-COPY src/api ./src/api
-COPY src/auth ./src/auth
-COPY src/scripts ./src/scripts
-COPY docker/entrypoint.sh /usr/local/bin/divismart-entrypoint.sh
-
-RUN chmod 755 /usr/local/bin/divismart-entrypoint.sh \
+RUN apk add --no-cache ca-certificates su-exec \
+  && adduser -D -u 1000 divismart \
   && mkdir -p /var/lib/divismart \
-  && chown -R node:node /usr/src/app /var/lib/divismart
+  && chown divismart:divismart /var/lib/divismart
+
+COPY docker/entrypoint.sh /usr/local/bin/divismart-entrypoint.sh
+COPY --from=build /out/divismart /usr/local/bin/divismart
+
+RUN chmod 755 /usr/local/bin/divismart-entrypoint.sh /usr/local/bin/divismart
 
 EXPOSE 3001
 
 ENTRYPOINT ["divismart-entrypoint.sh"]
-CMD ["npm", "start"]
+CMD ["divismart", "api"]

@@ -1,15 +1,6 @@
 name: divismart
 
 services:
-  redis:
-    image: redis:alpine
-    container_name: redis_cache
-    restart: always
-    deploy:
-      resources:
-        limits:
-          memory: 128M
-
   db:
     image: postgres:17
     container_name: postgres_db
@@ -42,7 +33,7 @@ services:
       DIVISMART_STATE_DIR: /var/lib/divismart
     volumes:
       - ./state:/var/lib/divismart
-    command: npm run db:setup
+    command: ["divismart", "dbsetup"]
 
   scraper-daily:
     image: divismart-backend:${DIVISMART_TAG:?Informe DIVISMART_TAG}
@@ -56,10 +47,9 @@ services:
     environment:
       POSTGRES_HOST_DB: db
       DIVISMART_STATE_DIR: /var/lib/divismart
-      NODE_OPTIONS: --max-http-header-size=65536
     volumes:
       - ./state:/var/lib/divismart
-    command: npm run scrape:diario
+    command: ["divismart", "scrape", "--mode=diario"]
 
   scraper-frequent:
     image: divismart-backend:${DIVISMART_TAG:?Informe DIVISMART_TAG}
@@ -72,30 +62,24 @@ services:
       - .env
     environment:
       POSTGRES_HOST_DB: db
-      NODE_OPTIONS: --max-http-header-size=65536
-    command: npm run scrape:frequente
+    command: ["divismart", "scrape", "--mode=frequente"]
 
   app:
     image: divismart-backend:${DIVISMART_TAG:?Informe DIVISMART_TAG}
     pull_policy: never
-    container_name: express_server
+    container_name: divismart_api
     restart: always
     ports:
       - "${V_PORT:-3001}:3001"
     depends_on:
       db-setup:
         condition: service_completed_successfully
-      redis:
-        condition: service_started
     env_file:
       - .env
     environment:
-      NODE_ENV: production
       PORT: "3001"
       POSTGRES_HOST_DB: db
-      REDIS_URL: redis://redis:6379
-      NODE_OPTIONS: --max-http-header-size=65536
-    command: npm start
+    command: ["divismart", "api"]
 
 volumes:
   pgdata:

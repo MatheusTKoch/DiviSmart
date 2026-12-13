@@ -7,9 +7,46 @@ on:
       - main
 
 jobs:
+  go:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: divismart
+          POSTGRES_PASSWORD: divismart
+          POSTGRES_DB: divismart
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U divismart -d divismart"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Test
+        working-directory: backend
+        env:
+          DIVISMART_CONTRACT_TEST: "1"
+          POSTGRES_USER: divismart
+          POSTGRES_PASSWORD: divismart
+          POSTGRES_DB: divismart
+          POSTGRES_HOST_DB: localhost
+          POSTGRES_PORT: "5432"
+          SESSION_SECRET: ci-secret
+        run: go test ./...
+
   test-and-build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4

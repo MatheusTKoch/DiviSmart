@@ -7,44 +7,19 @@
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
-    "start": "node src/server.js",
     "deploy": "bash scripts/deploy.sh",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
-    "test:watch": "vitest",
-    "db:setup": "node src/scripts/run-db-setup.js",
-    "demo": "node src/scripts/seed-demo.js",
-    "scrape:diario": "node ./src/scripts/run-scrapers.js --mode=diario",
-    "scrape:frequente": "node ./src/scripts/run-scrapers.js --mode=frequente"
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@motionone/vue": "^10.16.4",
-    "axios": "^1.20.0",
-    "bcrypt": "^6.0.0",
-    "body-parser": "^2.4.0",
-    "cheerio": "^1.0.0",
-    "connect-redis": "^9.0.0",
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.7",
     "echarts": "^6.1.0",
-    "express": "^5.2.1",
-    "express-session": "^1.18.2",
-    "helmet": "^8.3.0",
     "jspdf": "^4.2.1",
-    "node-cron": "^4.6.0",
-    "nodemailer": "^10.1.4",
-    "pdfkit": "^0.19.1",
-    "pg": "^8.16.3",
-    "pg-hstore": "^2.3.4",
-    "redis": "^5.10.0",
-    "rss-parser": "^3.13.0",
-    "sequelize": "^6.37.8",
     "vue": "^3.5.43",
-    "vue-router": "^4.5.0",
-    "yahoo-finance2": "^4.0.2"
+    "vue-router": "^4.5.0"
   },
   "devDependencies": {
-    "@types/mysql": "^2.15.26",
     "@vitejs/plugin-vue": "^6.0.7",
     "@vitest/coverage-v8": "^5.0.5",
     "@vue/test-utils": "^2.5.1",
@@ -55,7 +30,6 @@
     "vue-tsc": "^3.2.5"
   },
   "allowScripts": {
-    "bcrypt@6.0.0": true,
     "core-js": false
   }
 }
