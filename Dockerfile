@@ -20,4 +20,4 @@ RUN chmod 755 /usr/local/bin/divismart-entrypoint.sh \
 EXPOSE 3001
 
 ENTRYPOINT ["divismart-entrypoint.sh"]
-CMD ["npm", "start"]
+CMD ["node", "src/server.js"]

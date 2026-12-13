@@ -3,7 +3,7 @@ services:
   redis:
     image: redis:alpine
     container_name: redis_cache
-    restart: always
+    restart: "no"
     ports:
       - "6379:6379"
     deploy:
@@ -15,7 +15,7 @@ services:
   db:
     image: postgres:17
     container_name: postgres_db
-    restart: unless-stopped
+    restart: "no"
     env_file:
       - .env
     environment:
@@ -82,7 +82,7 @@ services:
   app:
     build: .
     container_name: express_server
-    restart: always
+    restart: "no"
     ports:
       - "${V_PORT:-3001}:3001"
     depends_on:
@@ -100,7 +100,7 @@ services:
     volumes:
       - .:/usr/src/app
       - /usr/src/app/node_modules
-    command: npm start
+    command: node src/server.js
 
 volumes:
   pgdata:
