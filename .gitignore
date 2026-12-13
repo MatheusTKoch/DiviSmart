@@ -30,5 +30,6 @@ VPS_SETUP.md
 DIVISMART_CONTEXT.md
 
 postgres_data/
-src/scripts/.database_initialized.lock
-src/scripts/.scraper_daily_last_run.lock
+.database_initialized.lock
+.scraper_daily_last_run.lock
+.scraper_last_run.lock

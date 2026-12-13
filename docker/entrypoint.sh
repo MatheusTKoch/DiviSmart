@@ -3,8 +3,8 @@ set -eu
 
 if [ "$(id -u)" -eq 0 ]; then
   mkdir -p /var/lib/divismart
-  chown -R node:node /var/lib/divismart
-  exec runuser -u node -- "$@"
+  chown -R divismart:divismart /var/lib/divismart
+  exec su-exec divismart "$@"
 fi
 
 exec "$@"

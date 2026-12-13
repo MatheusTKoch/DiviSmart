@@ -1,0 +1,19 @@
+# Contrato HTTP da API
+
+A API Go preserva os paths, métodos, status e corpos do Express. Não há prefixo `/api`. A porta é `PORT` (padrão 3001).
+
+Autenticação: header `Authorization: Bearer <token>`. O token é HMAC-SHA256, payload JSON na ordem `userId`, `isDemo`, `canLogout`, `carteiraId`, `exp`, Base64 URL sem padding. `SESSION_SECRET` assina. Validade de 10 horas. Não há cookie nem Redis.
+
+Respostas de texto puro usam `text/html`. Objetos usam `application/json`.
+
+Quirks mantidos de propósito:
+
+- Várias rotas aceitam `cID` sem verificar se a carteira é do usuário. `POST /relatorios_load` e `POST /carteira_delete` verificam.
+- `POST /carteira_delete` não altera `ativos_tesouro`.
+- `POST /reset-password` compara o token com todos os hashes bcrypt ainda válidos.
+- `POST /carteira_load` devolve `CarteiraID` e `Nome` além das colunas em minúsculas.
+- Números `numeric` do Postgres seguem o node-pg: string no JSON, exceto onde o handler antigo já convertia com `parseFloat`.
+
+Rotas públicas: `POST /users_register`, `/users_login`, `/forgot-password`, `/reset-password`, `/users_demo_login`, `/logout`. `GET /verify_session` responde 401 `Sessão expirada` sem token.
+
+Rotas com Bearer: o restante. Escrita de conta demo (token `isDemo` ou coluna `is_demo`) responde 403 `Conta demonstrativa: somente leitura.`

@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
-# Sobe Docker, Postgres 17 e Redis, roda o Express no host e desliga tudo ao sair.
-# Dentro de container o mesmo arquivo não é usado: a imagem chama `node src/server.js`.
+# Sobe Docker e o Postgres 17, roda a API Go no host e desliga tudo ao sair.
+# Dentro de container o mesmo arquivo não é usado: a imagem chama `divismart api`.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 if [[ -f /.dockerenv || "${DIVISMART_IN_CONTAINER:-}" == "1" ]]; then
-  exec node src/server.js
+  exec divismart api
 fi
 
 if [[ ! -f .env ]]; then
   echo "Falta o arquivo .env na raiz do projeto. Copie .env.example e preencha o Postgres." >&2
+  exit 1
+fi
+
+if ! command -v go >/dev/null 2>&1; then
+  echo "O comando go não está no PATH. Instale o Go para rodar a API no host." >&2
   exit 1
 fi
 
@@ -56,7 +61,8 @@ cleanup() {
     echo "Parando os containers do DiviSmart..."
     # restart: always volta a subir o container quando o daemon inicia, mesmo parado.
     docker update --restart no \
-      redis_cache postgres_db express_server db_setup scraper_daily scraper_frequent \
+      postgres_db divismart_api db_setup scraper_daily scraper_frequent \
+      redis_cache express_server \
       >/dev/null 2>&1 || true
     docker compose stop >/dev/null 2>&1 || true
     stop_docker_if_idle
@@ -88,22 +94,23 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 docker update --restart no \
-  redis_cache postgres_db express_server db_setup scraper_daily scraper_frequent \
+  postgres_db divismart_api db_setup scraper_daily scraper_frequent \
+  redis_cache express_server \
   >/dev/null 2>&1 || true
 docker compose stop app db-setup scraper-daily scraper-frequent >/dev/null 2>&1 || true
 
-echo "Subindo Postgres 17 e Redis..."
-docker compose up -d --wait --wait-timeout 300 --no-deps db redis
+echo "Subindo Postgres 17..."
+docker compose up -d --wait --wait-timeout 300 --no-deps db
 
 echo "Conferindo o banco..."
-POSTGRES_HOST_DB=127.0.0.1 REDIS_URL=redis://127.0.0.1:6379 \
-  node src/scripts/run-db-setup.js
+DIVISMART_STATE_DIR="$ROOT" POSTGRES_HOST_DB=127.0.0.1 \
+  go run -C "$ROOT/backend" ./cmd/divismart dbsetup
 
 port="$(awk -F= '/^PORT=/{gsub(/["[:space:]]/, "", $2); print $2; exit}' .env)"
 port="${port:-3001}"
-echo "Express em http://127.0.0.1:${port}  (Ctrl+C encerra o servidor, os containers e o Docker)"
+echo "API em http://127.0.0.1:${port}  (Ctrl+C encerra o servidor, os containers e o Docker)"
 
-POSTGRES_HOST_DB=127.0.0.1 REDIS_URL=redis://127.0.0.1:6379 \
-  node src/server.js &
+DIVISMART_STATE_DIR="$ROOT" POSTGRES_HOST_DB=127.0.0.1 \
+  go run -C "$ROOT/backend" ./cmd/divismart api &
 server_pid=$!
 wait "$server_pid"

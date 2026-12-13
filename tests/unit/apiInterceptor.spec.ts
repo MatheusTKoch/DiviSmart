@@ -1,60 +1,59 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AxiosError, InternalAxiosRequestConfig } from "axios";
+import type { ApiError } from "../../src/api/main";
 
-describe("api response interceptor 401", () => {
+function jsonResponse(status: number, body: string, contentType: string) {
+  return new Response(body, {
+    status,
+    headers: { "content-type": contentType },
+  });
+}
+
+describe("api client", () => {
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem("auth_token", "token-fake");
     vi.resetModules();
+    vi.stubGlobal("fetch", vi.fn());
   });
 
   afterEach(() => {
     localStorage.clear();
+    vi.unstubAllGlobals();
   });
 
   it("remove auth_token do localStorage em resposta 401", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse(401, "Usuário não autenticado", "text/html; charset=utf-8"),
+    );
     const api = (await import("../../src/api/main")).default;
-    const errorHandlers = (api.interceptors.response as unknown as {
-      handlers: Array<{
-        rejected?: (error: AxiosError) => Promise<unknown>;
-      }>;
-    }).handlers;
 
-    const rejected = errorHandlers.find((h) => h.rejected)?.rejected;
-    expect(rejected).toBeTypeOf("function");
-
-    const error = {
-      response: { status: 401 },
-      config: {} as InternalAxiosRequestConfig,
-      isAxiosError: true,
-      name: "AxiosError",
-      message: "Unauthorized",
-      toJSON: () => ({}),
-    } as AxiosError;
-
-    await expect(rejected!(error)).rejects.toBe(error);
+    await expect(api.get("/profile_load")).rejects.toMatchObject({
+      response: { status: 401, data: "Usuário não autenticado" },
+    } satisfies Partial<ApiError>);
     expect(localStorage.getItem("auth_token")).toBeNull();
   });
 
   it("não remove auth_token em outros status", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse(500, "Erro interno no servidor", "text/html; charset=utf-8"),
+    );
     const api = (await import("../../src/api/main")).default;
-    const errorHandlers = (api.interceptors.response as unknown as {
-      handlers: Array<{
-        rejected?: (error: AxiosError) => Promise<unknown>;
-      }>;
-    }).handlers;
 
-    const rejected = errorHandlers.find((h) => h.rejected)?.rejected;
-    const error = {
+    await expect(api.get("/profile_load")).rejects.toMatchObject({
       response: { status: 500 },
-      config: {} as InternalAxiosRequestConfig,
-      isAxiosError: true,
-      name: "AxiosError",
-      message: "Server Error",
-      toJSON: () => ({}),
-    } as AxiosError;
-
-    await expect(rejected!(error)).rejects.toBe(error);
+    });
     expect(localStorage.getItem("auth_token")).toBe("token-fake");
+  });
+
+  it("envia o Bearer guardado no localStorage", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse(200, '{"authenticated":true}', "application/json"),
+    );
+    const api = (await import("../../src/api/main")).default;
+    await api.get("/verify_session");
+
+    const [, init] = vi.mocked(fetch).mock.calls[0];
+    const headers = new Headers(init?.headers);
+    expect(headers.get("Authorization")).toBe("Bearer token-fake");
   });
 });

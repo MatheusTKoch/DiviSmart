@@ -38,12 +38,7 @@ fi
 ARCHIVE_PATHS=(
   Dockerfile
   docker/entrypoint.sh
-  package.json
-  package-lock.json
-  src/server.js
-  src/api
-  src/auth
-  src/scripts
+  backend
   docker-compose.prod.yml
 )
 
@@ -126,7 +121,7 @@ compose() {
 
 # db-setup e os scrapers terminam com código 0. `up --wait` no projeto
 # inteiro trata essa saída como falha, então cada etapa espera só o que fica no ar.
-compose up -d --no-build --wait db redis
+compose up -d --no-build --wait db
 compose up -d --no-build --no-deps db-setup
 setup_status="$(docker wait db_setup)"
 if [[ "$setup_status" != "0" ]]; then
