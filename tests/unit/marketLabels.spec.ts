@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mesAnoCompetencia, rotuloTaxa } from "../../src/scripts/utils/marketLabels";
+import { mesAnoCompetencia, rotuloTaxa, subtituloTaxa } from "../../src/scripts/utils/marketLabels";
 
 describe("rotuloTaxa", () => {
   it("cobre os quatro indexadores", () => {
@@ -7,6 +7,15 @@ describe("rotuloTaxa", () => {
     expect(rotuloTaxa("prefixado", 13.57)).toBe("13,57% a.a.");
     expect(rotuloTaxa("ipca", 7.82)).toBe("IPCA + 7,82% a.a.");
     expect(rotuloTaxa("igpm", 7.61)).toBe("IGPM + 7,61% a.a.");
+  });
+});
+
+describe("subtituloTaxa", () => {
+  it("cobre os quatro indexadores", () => {
+    expect(subtituloTaxa("selic")).toBe("Acréscimo sobre a Selic, em ponto percentual");
+    expect(subtituloTaxa("prefixado")).toBe("Taxa nominal ao ano");
+    expect(subtituloTaxa("ipca")).toBe("Acréscimo sobre o IPCA ao ano");
+    expect(subtituloTaxa("igpm")).toBe("Acréscimo sobre o IGP-M ao ano");
   });
 });
 

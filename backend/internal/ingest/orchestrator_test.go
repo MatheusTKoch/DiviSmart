@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -53,6 +54,42 @@ func TestOrquestradorCursorNaoChamaProvedor(t *testing.T) {
 	}
 	if len(pregao.calls) != 0 || len(st.pregoes) != 0 {
 		t.Fatalf("calls %v pregoes %v", pregao.calls, st.pregoes)
+	}
+}
+
+func TestInstrumentosInvalidosPreservamLastCSV(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "cache", "b3_instruments", "last.csv")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	original := []byte("TckrSymb;CrpnNm;ISIN\nPETR4;PETROBRAS;BRPETRACNPR6\n")
+	if err := os.WriteFile(path, original, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	opt := Options{
+		StateDir:    dir,
+		Store:       novoMem(),
+		Instruments: corpoInstrumentos{body: []byte("<html>erro</html>")},
+	}
+	opt.instrumentos(context.Background(), dia(2026, 12, 16))
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != string(original) {
+		t.Fatalf("last.csv alterado: %q", got)
+	}
+}
+
+func TestBetaErroNaoFalhaDaily(t *testing.T) {
+	trade, cot := fixtures(t)
+	st := novoMem()
+	st.precosErr = errors.New("leitura de precos")
+	opt := opcoesBase(&scriptPregao{trade: trade, cot: cot}, st)
+	opt.Now = func() time.Time { return time.Date(2026, 12, 16, 15, 0, 0, 0, time.UTC) }
+	if err := Execute(context.Background(), opt); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -155,6 +192,12 @@ func (p *scriptPregao) Cotahist(_ context.Context, dia time.Time) ([]byte, error
 	return p.cot, nil
 }
 
+type corpoInstrumentos struct{ body []byte }
+
+func (c corpoInstrumentos) Fetch(context.Context, time.Time) ([]byte, error) {
+	return c.body, nil
+}
+
 type erroStatus struct{ code int }
 
 func (e erroStatus) Fetch(context.Context, time.Time) ([]byte, error) {
@@ -189,19 +232,20 @@ type memTitulo struct {
 }
 
 type mem struct {
-	state    map[string]store.State
-	pregoes  []time.Time
-	limpezas int
-	pl       *float64
-	pvp      *float64
-	dyAcao   *float64
-	beta     *float64
-	dyFii    *float64
-	pvpFii   *float64
-	titulos  map[string]memTitulo
-	setBeta  int
-	precos   []beta.Barra
-	indice   []beta.Barra
+	state     map[string]store.State
+	pregoes   []time.Time
+	limpezas  int
+	pl        *float64
+	pvp       *float64
+	dyAcao    *float64
+	beta      *float64
+	dyFii     *float64
+	pvpFii    *float64
+	titulos   map[string]memTitulo
+	setBeta   int
+	precos    []beta.Barra
+	precosErr error
+	indice    []beta.Barra
 }
 
 func novoMem() *mem {
@@ -248,6 +292,9 @@ func (m *mem) UpdateNomes(context.Context, map[string]string, map[string]string)
 	return nil
 }
 func (m *mem) Precos(context.Context, string, time.Time, time.Time) ([]beta.Barra, error) {
+	if m.precosErr != nil {
+		return nil, m.precosErr
+	}
 	return m.precos, nil
 }
 func (m *mem) Indice(context.Context, string, time.Time, time.Time) ([]beta.Barra, error) {

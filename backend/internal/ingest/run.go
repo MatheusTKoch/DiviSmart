@@ -147,9 +147,6 @@ func (o Options) daily(ctx context.Context) error {
 	if !fim.IsZero() {
 		if err := o.beta(ctx, fim); err != nil {
 			log.Printf("fonte=beta status=erro %v", err)
-			if fatal == nil {
-				fatal = err
-			}
 		}
 	}
 	o.yahooDaily(ctx)
@@ -275,12 +272,12 @@ func (o Options) instrumentos(ctx context.Context, start time.Time) {
 			log.Printf("fonte=b3_instruments status=erro %v", err)
 			return
 		}
-		o.saveLast(body)
 		items, err := b3.ParseInstrumentos(bytes.NewReader(body))
 		if err != nil {
 			log.Printf("fonte=b3_instruments status=erro %v", err)
 			return
 		}
+		o.saveLast(body)
 		nomes := b3.Nomes(items)
 		if err := o.Store.UpdateNomes(ctx, nomes, nomes); err != nil {
 			log.Printf("fonte=b3_instruments status=erro %v", err)
@@ -786,8 +783,13 @@ func (t realTesouro) Baixar(ctx context.Context) ([]byte, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err == nil {
-		_ = os.WriteFile(path, arq.Body, 0o644)
+	if len(arq.Body) > 0 {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return nil, "", err
+		}
+		if err := os.WriteFile(path, arq.Body, 0o644); err != nil {
+			return nil, "", err
+		}
 	}
 	return arq.Body, res.MetadataModified, nil
 }

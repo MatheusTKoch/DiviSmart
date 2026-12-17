@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 	"time"
@@ -188,6 +189,13 @@ func (s *Store) ApplyInformes(ctx context.Context, etag string, informes []cvm.I
 			}
 			b := &pgx.Batch{}
 			for _, inf := range informes[i:j] {
+				isin, ok := isinChave(inf.ISIN)
+				if !ok {
+					if strings.TrimSpace(inf.ISIN) != "" {
+						log.Printf("fonte=cvm_fii status=erro isin invalido ignorado (%d caracteres)", len(strings.TrimSpace(inf.ISIN)))
+					}
+					continue
+				}
 				b.Queue(`
 					INSERT INTO fii_informe (isin, competencia, cnpj, nome, segmento_atuacao, valor_patrimonial, yield_mes)
 					VALUES ($1, $2, NULLIF($3, ''), NULLIF($4, ''), NULLIF($5, ''), $6, $7)
@@ -197,8 +205,11 @@ func (s *Store) ApplyInformes(ctx context.Context, etag string, informes []cvm.I
 						segmento_atuacao = EXCLUDED.segmento_atuacao,
 						valor_patrimonial = EXCLUDED.valor_patrimonial,
 						yield_mes = EXCLUDED.yield_mes`,
-					isin12(inf.ISIN), inf.Competencia, inf.CNPJ, inf.Nome, inf.SegmentoAtuacao,
+					isin, inf.Competencia, inf.CNPJ, inf.Nome, inf.SegmentoAtuacao,
 					num(inf.ValorPatrimonial), num(inf.YieldMes))
+			}
+			if b.Len() == 0 {
+				continue
 			}
 			if err := sendBatch(ctx, tx, b); err != nil {
 				return err
@@ -563,6 +574,14 @@ func isin12(s string) string {
 		return ""
 	}
 	return s
+}
+
+func isinChave(s string) (string, bool) {
+	s = strings.ToUpper(strings.TrimSpace(s))
+	if s == "" || len(s) > 12 {
+		return "", false
+	}
+	return s, true
 }
 
 func tickerOK(s string) bool {

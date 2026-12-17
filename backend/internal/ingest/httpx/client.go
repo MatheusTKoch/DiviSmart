@@ -283,6 +283,10 @@ func (c *Client) once(ctx context.Context, req Request, conditional bool) (Resul
 		if cachePath == "" || statErr != nil || info.Size() == 0 {
 			return Result{}, errRefresh
 		}
+		max := bodyLimit(req.MaxBytes)
+		if info.Size() > max {
+			return Result{}, &PermanentError{Err: fmt.Errorf("corpo em cache acima do teto de %d bytes", max)}
+		}
 		out := Result{
 			Path:         cachePath,
 			Status:       res.StatusCode,
@@ -290,13 +294,14 @@ func (c *Client) once(ctx context.Context, req Request, conditional bool) (Resul
 			ETag:         res.Header.Get("ETag"),
 			LastModified: res.Header.Get("Last-Modified"),
 		}
-		if info.Size() <= 32<<20 {
-			body, readErr := os.ReadFile(cachePath)
-			if readErr != nil {
-				return Result{}, errRefresh
-			}
-			out.Body = body
+		if req.Stream {
+			return out, nil
 		}
+		body, readErr := os.ReadFile(cachePath)
+		if readErr != nil {
+			return Result{}, errRefresh
+		}
+		out.Body = body
 		return out, nil
 	}
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
@@ -304,10 +309,7 @@ func (c *Client) once(ctx context.Context, req Request, conditional bool) (Resul
 		return Result{}, &StatusError{Code: res.StatusCode, URL: req.URL}
 	}
 
-	max := req.MaxBytes
-	if max <= 0 {
-		max = 20 << 20
-	}
+	max := bodyLimit(req.MaxBytes)
 	out := Result{
 		Status:       res.StatusCode,
 		ETag:         res.Header.Get("ETag"),
@@ -367,6 +369,13 @@ func streamCache(path string, r io.Reader, max int64, etag, lastMod string) erro
 		return &PermanentError{Err: err}
 	}
 	return nil
+}
+
+func bodyLimit(max int64) int64 {
+	if max <= 0 {
+		return 20 << 20
+	}
+	return max
 }
 
 func readLimit(r io.Reader, max int64) ([]byte, error) {
