@@ -1,4 +1,4 @@
-package scrape
+package beta
 
 import (
 	"math"
@@ -57,12 +57,23 @@ func betaArredondado(acao, indice []float64) *float64 {
 	return &v
 }
 
-type barra struct {
+// RetornosDiarios expõe a mesma série de retornos usada no cálculo local.
+func RetornosDiarios(precos []float64) []float64 {
+	return calcularRetornosDiarios(precos)
+}
+
+// Arredondado devolve o beta com quatro casas, ou nil.
+func Arredondado(acao, indice []float64) *float64 {
+	return betaArredondado(acao, indice)
+}
+
+// Barra é um fechamento diário.
+type Barra struct {
 	Data  string
 	Close float64
 }
 
-func alinharPrecos(acao, indice []barra) (precosAcao, precosIndice []float64) {
+func alinharPrecos(acao, indice []Barra) (precosAcao, precosIndice []float64) {
 	idx := map[string]float64{}
 	for _, item := range indice {
 		if item.Close > 0 && !math.IsNaN(item.Close) {
@@ -87,6 +98,11 @@ func alinharPrecos(acao, indice []barra) (precosAcao, precosIndice []float64) {
 	return precosAcao, precosIndice
 }
 
+// Alinhar mantém só as datas presentes nas duas séries, em ordem.
+func Alinhar(acao, indice []Barra) ([]float64, []float64) {
+	return alinharPrecos(acao, indice)
+}
+
 func sortStrings(values []string) {
 	for i := 1; i < len(values); i++ {
 		j := i
@@ -103,4 +119,9 @@ func periodoBeta(agora time.Time, anos int) (inicio, fim string) {
 	}
 	inicioT := agora.AddDate(-anos, 0, 0)
 	return inicioT.UTC().Format("2006-01-02"), agora.UTC().Format("2006-01-02")
+}
+
+// Periodo é a janela de um ano terminando em agora.
+func Periodo(agora time.Time, anos int) (inicio, fim string) {
+	return periodoBeta(agora, anos)
 }

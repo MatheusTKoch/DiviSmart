@@ -61,7 +61,8 @@ cleanup() {
     echo "Parando os containers do DiviSmart..."
     # restart: always volta a subir o container quando o daemon inicia, mesmo parado.
     docker update --restart no \
-      postgres_db divismart_api db_setup scraper_daily scraper_frequent \
+      postgres_db divismart_api db_setup divismart_ingest ingest \
+      scraper_daily scraper_frequent scraper-daily scraper-frequent \
       redis_cache express_server \
       >/dev/null 2>&1 || true
     docker compose stop >/dev/null 2>&1 || true
@@ -94,10 +95,14 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 docker update --restart no \
-  postgres_db divismart_api db_setup scraper_daily scraper_frequent \
+  postgres_db divismart_api db_setup divismart_ingest ingest \
+  scraper_daily scraper_frequent scraper-daily scraper-frequent \
   redis_cache express_server \
   >/dev/null 2>&1 || true
-docker compose stop app db-setup scraper-daily scraper-frequent >/dev/null 2>&1 || true
+docker compose stop app db-setup ingest >/dev/null 2>&1 || true
+docker compose stop app db-setup ingest divismart_ingest \
+  scraper_daily scraper_frequent scraper-daily scraper-frequent \
+  >/dev/null 2>&1 || true
 
 echo "Subindo Postgres 17..."
 docker compose up -d --wait --wait-timeout 300 --no-deps db

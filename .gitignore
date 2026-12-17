@@ -26,6 +26,7 @@ VPS_SETUP.md
 *.njsproj
 *.sln
 *.sw?
+*.tsbuildinfo
 .opencode
 DIVISMART_CONTEXT.md
 

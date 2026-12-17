@@ -6,6 +6,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -13,29 +14,32 @@ import (
 // Config mirrors the environment the Node process already reads.
 // Redis is intentionally absent: the Bearer token is the credential.
 type Config struct {
-	Port               string
-	PostgresUser       string
-	PostgresPassword   string
-	PostgresDB         string
-	PostgresHost       string
-	PostgresPort       string
-	SessionSecret      string
-	AllowedOrigins     []string
-	SMTPHost           string
-	SMTPPort           int
-	SMTPSecure         bool
-	SMTPUser           string
-	SMTPPassword       string
-	SMTPFrom           string
-	FrontendURL        string
-	DemoUserEmail      string
-	URLAcoes           string
-	URLFii             string
-	URLAcoesDividendos string
-	URLFiiDividendos   string
-	StateDir           string
-	AppUser            string
-	AppPassword        string
+	Port                  string
+	PostgresUser          string
+	PostgresPassword      string
+	PostgresDB            string
+	PostgresHost          string
+	PostgresPort          string
+	SessionSecret         string
+	AllowedOrigins        []string
+	SMTPHost              string
+	SMTPPort              int
+	SMTPSecure            bool
+	SMTPUser              string
+	SMTPPassword          string
+	SMTPFrom              string
+	FrontendURL           string
+	DemoUserEmail         string
+	StateDir              string
+	AppUser               string
+	AppPassword           string
+	B3ArquivosBase        string
+	B3CotahistBase        string
+	TesouroCKANURL        string
+	CVMFIIMensalURL       string
+	IngestMinInterval     time.Duration
+	IngestHTTPTimeout     time.Duration
+	IngestBackfillTimeout time.Duration
 }
 
 func Load() Config {
@@ -76,30 +80,45 @@ func Load() Config {
 	}
 
 	return Config{
-		Port:               port,
-		PostgresUser:       os.Getenv("POSTGRES_USER"),
-		PostgresPassword:   os.Getenv("POSTGRES_PASSWORD"),
-		PostgresDB:         os.Getenv("POSTGRES_DB"),
-		PostgresHost:       envOr("POSTGRES_HOST_DB", "db"),
-		PostgresPort:       pgPort,
-		SessionSecret:      os.Getenv("SESSION_SECRET"),
-		AllowedOrigins:     allowed,
-		SMTPHost:           os.Getenv("SMTP_HOST"),
-		SMTPPort:           smtpPort,
-		SMTPSecure:         os.Getenv("SMTP_SECURE") == "true",
-		SMTPUser:           os.Getenv("SMTP_USER"),
-		SMTPPassword:       os.Getenv("SMTP_PASSWORD"),
-		SMTPFrom:           os.Getenv("SMTP_FROM"),
-		FrontendURL:        os.Getenv("FRONTEND_URL"),
-		DemoUserEmail:      demo,
-		URLAcoes:           os.Getenv("URL_ACOES"),
-		URLFii:             os.Getenv("URL_FII"),
-		URLAcoesDividendos: os.Getenv("URL_ACOES_DIVIDENDOS"),
-		URLFiiDividendos:   os.Getenv("URL_FII_DIVIDENDOS"),
-		StateDir:           os.Getenv("DIVISMART_STATE_DIR"),
-		AppUser:            os.Getenv("APP_USER"),
-		AppPassword:        os.Getenv("APP_PASSWORD"),
+		Port:                  port,
+		PostgresUser:          os.Getenv("POSTGRES_USER"),
+		PostgresPassword:      os.Getenv("POSTGRES_PASSWORD"),
+		PostgresDB:            os.Getenv("POSTGRES_DB"),
+		PostgresHost:          envOr("POSTGRES_HOST_DB", "db"),
+		PostgresPort:          pgPort,
+		SessionSecret:         os.Getenv("SESSION_SECRET"),
+		AllowedOrigins:        allowed,
+		SMTPHost:              os.Getenv("SMTP_HOST"),
+		SMTPPort:              smtpPort,
+		SMTPSecure:            os.Getenv("SMTP_SECURE") == "true",
+		SMTPUser:              os.Getenv("SMTP_USER"),
+		SMTPPassword:          os.Getenv("SMTP_PASSWORD"),
+		SMTPFrom:              os.Getenv("SMTP_FROM"),
+		FrontendURL:           os.Getenv("FRONTEND_URL"),
+		DemoUserEmail:         demo,
+		StateDir:              os.Getenv("DIVISMART_STATE_DIR"),
+		AppUser:               os.Getenv("APP_USER"),
+		AppPassword:           os.Getenv("APP_PASSWORD"),
+		B3ArquivosBase:        envOr("B3_ARQUIVOS_BASE", "https://arquivos.b3.com.br"),
+		B3CotahistBase:        envOr("B3_COTAHIST_BASE", "https://bvmf.bmfbovespa.com.br/InstDados/SerHist"),
+		TesouroCKANURL:        envOr("TESOURO_CKAN_URL", "https://www.tesourotransparente.gov.br/ckan/api/3/action/package_show?id=taxas-dos-titulos-ofertados-pelo-tesouro-direto"),
+		CVMFIIMensalURL:       envOr("CVM_FII_MENSAL_URL", "https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS"),
+		IngestMinInterval:     envDuration("INGEST_MIN_INTERVAL", 2*time.Second),
+		IngestHTTPTimeout:     envDuration("INGEST_HTTP_TIMEOUT", 60*time.Second),
+		IngestBackfillTimeout: envDuration("INGEST_BACKFILL_TIMEOUT", 5*time.Minute),
 	}
+}
+
+func envDuration(key string, fallback time.Duration) time.Duration {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return fallback
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil {
+		return fallback
+	}
+	return d
 }
 
 func envOr(key, fallback string) string {

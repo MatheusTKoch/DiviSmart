@@ -1,6 +1,6 @@
 # DiviSmart
 
-DiviSmart é uma aplicação web desenvolvida para gestão e análise de ativos financeiros, construída com uma stack de tecnologia moderna. Ela oferece uma interface responsiva para rastrear investimentos, automatizar a coleta de dados de mercado e gerar relatórios de desempenho.
+DiviSmart é uma aplicação web desenvolvida para gestão e análise de ativos financeiros, construída com uma stack de tecnologia moderna. Ela oferece uma interface responsiva para rastrear investimentos, ingerir arquivos oficiais de mercado e gerar relatórios de desempenho.
 
 ## Table of Contents
 
@@ -19,7 +19,7 @@ DiviSmart é uma aplicação web desenvolvida para gestão e análise de ativos 
 DiviSmart oferece uma interface moderna e responsiva para:
 
 - **Cadastro e Gestão de Ativos:** Controle de ações, fundos imobiliários, tesouro direto e dividendos.
-- **Web Scraping:** Coleta automatizada de cotações e dados financeiros de fontes confiáveis.
+- **Ingestão:** Coleta de preços, Tesouro e informes a partir de arquivos oficiais.
 - **Relatórios de Valorização:** Geração de relatórios detalhados para análise do desempenho dos ativos.
 - **Conta demonstrativa:** Acesse uma demonstração somente leitura em https://matheustkoch.github.io/DiviSmart/demo.
 
@@ -31,15 +31,15 @@ A arquitetura do projeto foi definida para separar claramente interface, regras 
 - **Back-end HTTP:** um binário Go (`divismart api`) concentra autenticação, recuperação de senha e acesso aos dados. A porta continua 3001.
 - **Persistência principal:** PostgreSQL armazena usuários, carteiras, ativos, dividendos e demais registros do domínio.
 - **Autenticação:** token HMAC no header `Authorization: Bearer`, compatível com os tokens já emitidos. Não há sessão em Redis.
-- **Atualização de dados externos:** o mesmo binário executa `dbsetup`, `scrape` e `seed`.
-- **Execução em containers:** Docker Compose sobe Postgres, o setup do banco, os scrapers e a API (`divismart_api`).
+- **Atualização de dados externos:** o mesmo binário executa `dbsetup`, `ingest` e `seed`.
+- **Execução em containers:** Docker Compose sobe Postgres, o setup do banco, o serviço `ingest` e a API (`divismart_api`).
 - **Segurança de credenciais:** senhas são armazenadas com hash bcrypt e o fluxo de recuperação usa token temporário com expiração.
 
 ## Recursos
 
 - **Interface VueJS:** Front-end dinâmico e responsivo.
 - **Banco de Dados PostgreSQL:** Armazenamento dos dados de domínio.
-- **Scraping:** coleta de dados financeiros e cotações no processo Go.
+- **Ingestão:** preços da B3, taxas do Tesouro Transparente e informes mensais de FII da CVM. As taxas do Tesouro Transparente estão sob a licença ODbL; a fonte é o Tesouro Nacional.
 - **Relatórios Financeiros:** Visualização de valorização e desempenho dos ativos.
 
 ## Tecnologias
@@ -62,9 +62,7 @@ Para executar o DiviSmart, você precisará ter instalado:
 
 Crie um arquivo `.env` na raiz do projeto, baseado no `.env.example`, e preencha as variáveis de ambiente:
 
-Use [.env.example](.env.example) como base. O arquivo completo lista Postgres, `PORT` (porta HTTP da API, padrão 3001), `V_PORT` (porta publicada no host), `SESSION_SECRET` (assinatura do token), origens CORS, URLs dos scrapers e `SMTP_*` para o e-mail de redefinição de senha.
-
-`URL_TESOURO` e `URL_COTACOES` continuam no exemplo e não são lidas: o Tesouro entra pelo CSV embutido no binário e as cotações vêm do Yahoo.
+Use [.env.example](.env.example) como base. O arquivo completo lista Postgres, `PORT` (porta HTTP da API, padrão 3001), `V_PORT` (porta publicada no host), `SESSION_SECRET` (assinatura do token), origens CORS e `SMTP_*` para o e-mail de redefinição de senha. As sete variáveis da ingestão (`B3_ARQUIVOS_BASE`, `B3_COTAHIST_BASE`, `TESOURO_CKAN_URL`, `CVM_FII_MENSAL_URL`, `INGEST_MIN_INTERVAL`, `INGEST_HTTP_TIMEOUT`, `INGEST_BACKFILL_TIMEOUT`) são opcionais: valor vazio cai no default do código.
 
 ## Instalação e Execução
 
@@ -89,7 +87,13 @@ npm install
 docker compose up --build
 ```
 
-Isso inicia PostgreSQL, o setup do banco, os scrapers e a API Go no container `divismart_api`.
+Isso inicia PostgreSQL, o setup do banco, a ingestão (`ingest`) e a API Go no container `divismart_api`. O backfill do histórico roda à parte:
+
+```bash
+docker compose run --rm ingest divismart ingest --mode=backfill
+```
+
+O seed não entra no deploy. Na próxima execução manual do seed, com dividend yield nulo, conservadora, moderada e FIIs desempatam por ticker; a arrojada usa o beta depois do backfill. Quantidades já gravadas não são recalculadas.
 
 Para subir só o Postgres no Docker, aplicar o schema e rodar a API Go no host (os containers param ao sair):
 
@@ -103,7 +107,7 @@ Na raiz do repositório, com o `.env` apontando o Postgres. O módulo Go fica em
 
 ```bash
 go run -C backend ./cmd/divismart dbsetup
-go run -C backend ./cmd/divismart scrape --mode=diario
+go run -C backend ./cmd/divismart ingest --mode=daily
 go run -C backend ./cmd/divismart api
 ```
 
@@ -124,6 +128,6 @@ O aplicativo fica no endereço que o Vite imprimir. A API padrão do cliente é 
 ## Próximos Passos
 
 - **Finalizar a seção de relatórios:** ampliar a visualização dos dados com gráficos e exportação.
-- **Automatizar o scraping:** evoluir o fluxo de atualização periódica dos dados de mercado.
+- **Agendar a ingestão diária:** repetir `divismart ingest --mode=daily` fora do container.
 - **Aprimorar a UX/UI:** refinar responsividade, animações e feedbacks visuais.
 - **Evoluir a camada de API:** expandir regras de negócio e validações de domínio.

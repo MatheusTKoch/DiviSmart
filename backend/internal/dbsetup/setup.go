@@ -2,6 +2,7 @@ package dbsetup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -14,10 +15,8 @@ import (
 )
 
 // Run creates the database when missing and applies the idempotent schema.
-// A lock file skips the work on later starts, matching run-db-setup.js.
-// The database is created before the tables. The Node runner listed
-// noticias_table.js first, which only worked because the Postgres image
-// had already created POSTGRES_DB.
+// The lock file is written on the first successful pass. Later starts still
+// reconcile every statement so new columns land on databases that already exist.
 func Run(ctx context.Context, cfg config.Config) error {
 	dir := cfg.StateDir
 	if dir == "" {
@@ -29,12 +28,16 @@ func Run(ctx context.Context, cfg config.Config) error {
 		}
 	}
 	lock := filepath.Join(dir, ".database_initialized.lock")
-	if _, err := os.Stat(lock); err == nil {
-		log.Println("=== Estrutura do banco de dados já existente. Pulando. ===")
-		return nil
+	_, statErr := os.Stat(lock)
+	existed := statErr == nil
+	if existed {
+		log.Println("Reconciliando schema.")
+	} else if statErr != nil && !errors.Is(statErr, os.ErrNotExist) {
+		return statErr
+	} else {
+		log.Println("=== Inicializando Banco de Dados (Primeira Execução) ===")
 	}
 
-	log.Println("=== Inicializando Banco de Dados (Primeira Execução) ===")
 	if err := ensureDatabase(ctx, cfg); err != nil {
 		return err
 	}
@@ -48,12 +51,14 @@ func Run(ctx context.Context, cfg config.Config) error {
 			return fmt.Errorf("schema: %w", err)
 		}
 	}
-	body := "Banco criado em: " + time.Now().UTC().Format(time.RFC3339Nano)
-	if err := os.WriteFile(lock, []byte(body), 0o644); err != nil {
-		return err
+	if !existed {
+		body := "Banco criado em: " + time.Now().UTC().Format(time.RFC3339Nano)
+		if err := os.WriteFile(lock, []byte(body), 0o644); err != nil {
+			return err
+		}
+		log.Println("Tabelas criadas com sucesso.")
+		log.Println("=== Fluxo de setup de banco de dados finalizado! ===")
 	}
-	log.Println("Tabelas criadas com sucesso.")
-	log.Println("=== Fluxo de setup de banco de dados finalizado! ===")
 	return nil
 }
 
@@ -236,6 +241,45 @@ var schemaStatements = []string{
 		FOREIGN KEY (tesouroid) REFERENCES tesouro_direto("tesouroid")
 	)`,
 	`ALTER TABLE ativos_tesouro ALTER COLUMN quantidade TYPE NUMERIC(15, 3) USING quantidade::NUMERIC(15, 3)`,
+	`ALTER TABLE acoes ADD COLUMN IF NOT EXISTS datapregao DATE`,
+	`ALTER TABLE acoes ADD COLUMN IF NOT EXISTS isin VARCHAR(12)`,
+	`ALTER TABLE fundo_imobiliario ADD COLUMN IF NOT EXISTS datapregao DATE`,
+	`ALTER TABLE fundo_imobiliario ADD COLUMN IF NOT EXISTS datacompetencia DATE`,
+	`ALTER TABLE fundo_imobiliario ADD COLUMN IF NOT EXISTS isin VARCHAR(12)`,
+	`ALTER TABLE fundo_imobiliario ADD COLUMN IF NOT EXISTS segmento_atuacao TEXT`,
+	`ALTER TABLE fundo_imobiliario ADD COLUMN IF NOT EXISTS valor_patrimonial NUMERIC(18, 8)`,
+	`ALTER TABLE tesouro_direto ADD COLUMN IF NOT EXISTS taxacompra NUMERIC(12, 4)`,
+	`ALTER TABLE tesouro_direto ADD COLUMN IF NOT EXISTS data_base DATE`,
+	`ALTER TABLE tesouro_direto ADD COLUMN IF NOT EXISTS disponivel BOOLEAN NOT NULL DEFAULT TRUE`,
+	`ALTER TABLE tesouro_direto ADD COLUMN IF NOT EXISTS indexador VARCHAR(20)`,
+	`CREATE TABLE IF NOT EXISTS precos_fechamento (
+		ticker VARCHAR(12) NOT NULL,
+		data DATE NOT NULL,
+		fechamento NUMERIC(18, 6) NOT NULL,
+		PRIMARY KEY (ticker, data)
+	)`,
+	`CREATE TABLE IF NOT EXISTS indices_fechamento (
+		simbolo VARCHAR(16) NOT NULL,
+		data DATE NOT NULL,
+		fechamento NUMERIC(18, 4) NOT NULL,
+		PRIMARY KEY (simbolo, data)
+	)`,
+	`CREATE TABLE IF NOT EXISTS fii_informe (
+		isin VARCHAR(12) NOT NULL,
+		competencia DATE NOT NULL,
+		cnpj VARCHAR(20),
+		nome TEXT,
+		segmento_atuacao TEXT,
+		valor_patrimonial NUMERIC(18, 8),
+		yield_mes NUMERIC(18, 8),
+		PRIMARY KEY (isin, competencia)
+	)`,
+	`CREATE TABLE IF NOT EXISTS ingest_state (
+		fonte TEXT PRIMARY KEY,
+		cursor DATE,
+		etag TEXT,
+		updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
+	)`,
 	`CREATE TABLE IF NOT EXISTS dividendos_tesouro (
 		dividendotesouroid SERIAL PRIMARY KEY,
 		datapagamento TIMESTAMP WITHOUT TIME ZONE NOT NULL,

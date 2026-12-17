@@ -13,6 +13,7 @@ Quirks mantidos de propósito:
 - `POST /reset-password` compara o token com todos os hashes bcrypt ainda válidos.
 - `POST /carteira_load` devolve `CarteiraID` e `Nome` além das colunas em minúsculas.
 - Números `numeric` do Postgres seguem o node-pg: string no JSON, exceto onde o handler antigo já convertia com `parseFloat`.
+- `POST /carteira_ativos` pode trazer `datapregao` (ações e FIIs), `datacompetencia` e `segmento_atuacao` (FIIs), `taxacompra` e `indexador` (Tesouro). Numérico continua string e data continua ISO UTC; as chaves antigas permanecem.
 
 Rotas públicas: `POST /users_register`, `/users_login`, `/forgot-password`, `/reset-password`, `/users_demo_login`, `/logout`. `GET /verify_session` responde 401 `Sessão expirada` sem token.
 
