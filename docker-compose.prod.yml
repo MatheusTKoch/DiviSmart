@@ -35,10 +35,9 @@ services:
       - ./state:/var/lib/divismart
     command: ["divismart", "dbsetup"]
 
-  scraper-daily:
+  ingest:
     image: divismart-backend:${DIVISMART_TAG:?Informe DIVISMART_TAG}
     pull_policy: never
-    container_name: scraper_daily
     depends_on:
       db-setup:
         condition: service_completed_successfully
@@ -49,20 +48,7 @@ services:
       DIVISMART_STATE_DIR: /var/lib/divismart
     volumes:
       - ./state:/var/lib/divismart
-    command: ["divismart", "scrape", "--mode=diario"]
-
-  scraper-frequent:
-    image: divismart-backend:${DIVISMART_TAG:?Informe DIVISMART_TAG}
-    pull_policy: never
-    container_name: scraper_frequent
-    depends_on:
-      db-setup:
-        condition: service_completed_successfully
-    env_file:
-      - .env
-    environment:
-      POSTGRES_HOST_DB: db
-    command: ["divismart", "scrape", "--mode=frequente"]
+    command: ["divismart", "ingest", "--mode=daily"]
 
   app:
     image: divismart-backend:${DIVISMART_TAG:?Informe DIVISMART_TAG}

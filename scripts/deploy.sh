@@ -119,8 +119,9 @@ compose() {
   docker compose --project-directory "$DEPLOY_PATH" -f "$DEPLOY_PATH/docker-compose.yml" "$@"
 }
 
-# db-setup e os scrapers terminam com código 0. `up --wait` no projeto
+# db-setup termina com código 0. `up --wait` no projeto
 # inteiro trata essa saída como falha, então cada etapa espera só o que fica no ar.
+# A ingestão não é esperada: falha dela não falha o deploy.
 compose up -d --no-build --wait db
 compose up -d --no-build --no-deps db-setup
 setup_status="$(docker wait db_setup)"
@@ -130,7 +131,8 @@ if [[ "$setup_status" != "0" ]]; then
   exit 1
 fi
 compose up -d --no-build --no-deps --wait app
-compose up -d --no-build --no-deps scraper-daily scraper-frequent
+docker rm -f scraper_daily scraper_frequent >/dev/null 2>&1 || true
+compose up -d --no-build --no-deps ingest
 
 docker image prune -f
 

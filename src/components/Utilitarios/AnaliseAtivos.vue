@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, watch } from "vue";
 import { useRouter } from "vue-router";
 import api from "../../api/main";
+import { mesAnoCompetencia, rotuloTaxa, subtituloTaxa } from "../../scripts/utils/marketLabels";
 import Spinner from "../UI/Spinner.vue";
 
 interface Asset {
@@ -20,6 +21,11 @@ interface Asset {
   investimentominimo: number | string | null;
   vencimento: string | null;
   codigotitulo: string | null;
+  datapregao?: string | null;
+  datacompetencia?: string | null;
+  segmento_atuacao?: string | null;
+  taxacompra?: number | string | null;
+  indexador?: string | null;
 }
 
 interface Wallet {
@@ -84,6 +90,18 @@ function maturityLabel(dateStr: string | null) {
 function formatNumber(val: number | string | null, decimals = 2) {
   if (val === null || val === undefined) return "N/A";
   return Number(val).toFixed(decimals);
+}
+
+function rotuloPreco(asset: Asset) {
+  if (asset.tipo === "Tesouro Direto") return "Valor Investido";
+  if (asset.datapregao) return "Fechamento";
+  return "Preço Atual";
+}
+
+function subtituloPVP(data: string | null | undefined) {
+  const mes = mesAnoCompetencia(data);
+  if (!mes) return "Preço / Valor Patrimonial";
+  return `VP de ${mes}`;
 }
 
 function formatQuantity(val: number | string | null) {
@@ -218,11 +236,12 @@ onMounted(async () => {
                     {{ selectedAsset.ticker || selectedAsset.codigotitulo || "Tesouro Direto" }}
                   </h2>
                   <p class="company-name">{{ selectedAsset.descricao }}</p>
+                  <p v-if="selectedAsset.segmento_atuacao" class="company-name">
+                    {{ selectedAsset.segmento_atuacao }}
+                  </p>
                 </div>
                 <div class="price-container">
-                  <span class="price-label">
-                    {{ selectedAsset.tipo === "Tesouro Direto" ? "Valor Investido" : "Preço Atual" }}
-                  </span>
+                  <span class="price-label">{{ rotuloPreco(selectedAsset) }}</span>
                   <strong class="price-value">
                     {{ formatCurrency(
                       selectedAsset.tipo === "Tesouro Direto"
@@ -230,6 +249,12 @@ onMounted(async () => {
                         : selectedAsset.precoatual,
                     ) }}
                   </strong>
+                  <span
+                    v-if="selectedAsset.tipo !== 'Tesouro Direto' && selectedAsset.datapregao"
+                    class="price-label"
+                  >
+                    Pregão de {{ formatDateOnly(selectedAsset.datapregao) }}
+                  </span>
                 </div>
               </div>
 
@@ -253,6 +278,14 @@ onMounted(async () => {
                     <span class="metric-sub">Identificação oficial</span>
                   </div>
 
+                  <div v-if="selectedAsset.taxacompra != null" class="metric-card highlight">
+                    <span class="metric-label">Taxa de compra</span>
+                    <strong class="metric-value font-md">
+                      {{ rotuloTaxa(selectedAsset.indexador, selectedAsset.taxacompra) }}
+                    </strong>
+                    <span class="metric-sub">{{ subtituloTaxa(selectedAsset.indexador) }}</span>
+                  </div>
+
                   <div class="metric-card highlight">
                     <span class="metric-label">Investimento mínimo</span>
                     <strong class="metric-value">{{ formatCurrency(selectedAsset.investimentominimo) }}</strong>
@@ -271,7 +304,7 @@ onMounted(async () => {
                 <div class="metric-card highlight">
                   <span class="metric-label">P/VP</span>
                   <strong class="metric-value">{{ formatNumber(selectedAsset.pvp) }}</strong>
-                  <span class="metric-sub">Preço / Valor Patrimonial</span>
+                  <span class="metric-sub">{{ subtituloPVP(selectedAsset.datacompetencia) }}</span>
                 </div>
 
                 <div class="metric-card highlight">

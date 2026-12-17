@@ -210,6 +210,7 @@ func (s *Server) carteiraAtivos(w http.ResponseWriter, r *http.Request) {
 		  a.dividendyield,
 		  a.beta,
 		  a.dataatualizacao,
+		  a.datapregao,
 		  aa.quantidade,
 		  aa.valorinvestido,
 		  'Ações' AS tipo
@@ -230,6 +231,9 @@ func (s *Server) carteiraAtivos(w http.ResponseWriter, r *http.Request) {
 		  f.pvp,
 		  f.dividendyield,
 		  f.dataatualizacao,
+		  f.datapregao,
+		  f.datacompetencia,
+		  f.segmento_atuacao,
 		  af.quantidade,
 		  af.valorinvestido,
 		  'FIIs' AS tipo
@@ -248,6 +252,8 @@ func (s *Server) carteiraAtivos(w http.ResponseWriter, r *http.Request) {
 		  t.investimentominimo,
 		  t.vencimento,
 		  t.codigotitulo,
+		  t.taxacompra,
+		  t.indexador,
 		  NULL AS precoatual,
 		  NULL AS pl,
 		  NULL AS pvp,

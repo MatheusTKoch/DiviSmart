@@ -1,0 +1,275 @@
+package ingest
+
+import (
+	"context"
+	"errors"
+	"os"
+	"testing"
+	"time"
+
+	"divismart/backend/internal/ingest/beta"
+	"divismart/backend/internal/ingest/cvm"
+	"divismart/backend/internal/ingest/httpx"
+	"divismart/backend/internal/ingest/news"
+	"divismart/backend/internal/ingest/store"
+	"divismart/backend/internal/ingest/tesouro"
+	"divismart/backend/internal/ingest/yahoo"
+)
+
+func TestOrquestradorRecuaEMantemTesouroAusente(t *testing.T) {
+	trade, cot := fixtures(t)
+	pregao := &scriptPregao{trade: trade, cot: cot, bad: map[string]int{"2026-12-17": 400}}
+	st := novoMem()
+	st.titulos["Tesouro Prefixado 2027"] = memTitulo{Disponivel: true, Codigo: "ABC"}
+	opt := opcoesBase(pregao, st)
+	opt.Now = func() time.Time { return time.Date(2026, 12, 17, 15, 0, 0, 0, time.UTC) }
+	if err := Execute(context.Background(), opt); err != nil {
+		t.Fatal(err)
+	}
+	if len(pregao.calls) != 2 || !sameDay(pregao.calls[0], dia(2026, 12, 17)) || !sameDay(pregao.calls[1], dia(2026, 12, 16)) {
+		t.Fatalf("chamadas %v", pregao.calls)
+	}
+	if len(st.pregoes) != 1 || !sameDay(st.pregoes[0], dia(2026, 12, 16)) {
+		t.Fatalf("pregao aplicado %v", st.pregoes)
+	}
+	velho, ok := st.titulos["Tesouro Prefixado 2027"]
+	if !ok || velho.Disponivel || velho.Codigo != "ABC" {
+		t.Fatalf("titulo ausente %+v ok=%v", velho, ok)
+	}
+	if novo, ok := st.titulos["Tesouro Selic 2028"]; !ok || !novo.Disponivel {
+		t.Fatalf("selic %+v", novo)
+	}
+}
+
+func TestOrquestradorCursorNaoChamaProvedor(t *testing.T) {
+	hoje := dia(2026, 12, 17)
+	st := novoMem()
+	st.state["b3_pregao"] = store.State{Cursor: &hoje}
+	pregao := &scriptPregao{fail: true, t: t}
+	opt := opcoesBase(pregao, st)
+	opt.Now = func() time.Time { return time.Date(2026, 12, 17, 15, 0, 0, 0, time.UTC) }
+	if err := Execute(context.Background(), opt); err != nil {
+		t.Fatal(err)
+	}
+	if len(pregao.calls) != 0 || len(st.pregoes) != 0 {
+		t.Fatalf("calls %v pregoes %v", pregao.calls, st.pregoes)
+	}
+}
+
+func TestOrquestradorLimpaUmaVezEPreservaBetaCurto(t *testing.T) {
+	trade, cot := fixtures(t)
+	pregao := &scriptPregao{trade: trade, cot: cot}
+	st := novoMem()
+	pl, pvp, dy, betaV := 3.0, 2.0, 4.0, 1.25
+	dyFii, pvpFii := 8.0, 0.9
+	st.pl, st.pvp, st.dyAcao, st.beta = &pl, &pvp, &dy, &betaV
+	st.dyFii, st.pvpFii = &dyFii, &pvpFii
+	for i := 1; i <= 10; i++ {
+		data := dia(2026, 12, i).Format("2006-01-02")
+		st.precos = append(st.precos, beta.Barra{Data: data, Close: float64(10 + i)})
+		st.indice = append(st.indice, beta.Barra{Data: data, Close: float64(100 + i)})
+	}
+	opt := opcoesBase(pregao, st)
+	opt.Now = func() time.Time { return time.Date(2026, 12, 16, 15, 0, 0, 0, time.UTC) }
+	if err := Execute(context.Background(), opt); err != nil {
+		t.Fatal(err)
+	}
+	if st.limpezas != 1 || st.pl != nil || st.pvp != nil || st.dyAcao != nil || st.dyFii != nil {
+		t.Fatalf("limpeza %+v", st)
+	}
+	if st.beta == nil || *st.beta != 1.25 || st.pvpFii == nil || *st.pvpFii != 0.9 || st.setBeta != 0 {
+		t.Fatalf("beta %v pvpFii %v set %d", st.beta, st.pvpFii, st.setBeta)
+	}
+	nove := 9.0
+	st.pl = &nove
+	if err := Execute(context.Background(), opt); err != nil {
+		t.Fatal(err)
+	}
+	if st.limpezas != 1 || st.pl == nil || *st.pl != 9 || st.beta == nil || *st.beta != 1.25 || st.setBeta != 0 {
+		t.Fatalf("segunda limpezas=%d pl=%v beta=%v set=%d", st.limpezas, st.pl, st.beta, st.setBeta)
+	}
+}
+
+func opcoesBase(pregao *scriptPregao, st *mem) Options {
+	return Options{
+		Mode:        "daily",
+		Store:       st,
+		Pregao:      pregao,
+		Instruments: erroStatus{400},
+		Tesouro:     fakeTesouro{csvTesouro},
+		CVM:         erroStatus{404},
+		Yahoo:       fakeYahoo{},
+		News:        fakeNews{},
+	}
+}
+
+func fixtures(t *testing.T) ([]byte, []byte) {
+	t.Helper()
+	trade, err := os.ReadFile("b3/testdata/trade_2026-12-16.csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cot, err := os.ReadFile("b3/testdata/cotahist_petr4_hglg11.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return trade, cot
+}
+
+func dia(y, m, d int) time.Time {
+	return time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC)
+}
+
+const csvTesouro = "Tipo Titulo;Data Vencimento;Data Base;Taxa Compra Manha;Taxa Venda Manha;PU Compra Manha;PU Venda Manha;PU Base Manha\n" +
+	"Tesouro Selic;01/03/2028;16/12/2026;0,04;0,01;100,00;99,00;100,00\n"
+
+const chartMinimo = `{"chart":{"result":[{"meta":{"regularMarketPrice":10.5},"timestamp":[1717200000],"indicators":{"quote":[{"close":[10.5]}]}}]}}`
+
+type scriptPregao struct {
+	t     *testing.T
+	fail  bool
+	trade []byte
+	cot   []byte
+	bad   map[string]int
+	calls []time.Time
+}
+
+func (p *scriptPregao) Trade(_ context.Context, dia time.Time) ([]byte, error) {
+	if p.fail {
+		p.t.Fatalf("trade chamado em %s", dia.Format("2006-01-02"))
+	}
+	p.calls = append(p.calls, dia)
+	if code := p.bad[dia.Format("2006-01-02")]; code != 0 {
+		return nil, &httpx.StatusError{Code: code, URL: "https://arquivos.b3.com.br/api/download/requestname"}
+	}
+	return p.trade, nil
+}
+
+func (p *scriptPregao) Cotahist(_ context.Context, dia time.Time) ([]byte, error) {
+	if p.fail {
+		p.t.Fatalf("cotahist chamado em %s", dia.Format("2006-01-02"))
+	}
+	if code := p.bad[dia.Format("2006-01-02")]; code != 0 {
+		return nil, &httpx.StatusError{Code: code}
+	}
+	return p.cot, nil
+}
+
+type erroStatus struct{ code int }
+
+func (e erroStatus) Fetch(context.Context, time.Time) ([]byte, error) {
+	return nil, &httpx.StatusError{Code: e.code}
+}
+
+func (e erroStatus) Zip(context.Context, int) ([]byte, string, bool, error) {
+	return nil, "", false, &httpx.StatusError{Code: e.code}
+}
+
+type fakeTesouro struct{ body string }
+
+func (f fakeTesouro) Baixar(context.Context) ([]byte, string, error) {
+	return []byte(f.body), "etag", nil
+}
+
+type fakeYahoo struct{}
+
+func (fakeYahoo) Chart(context.Context, string, string) ([]byte, error) {
+	return []byte(chartMinimo), nil
+}
+
+type fakeNews struct{}
+
+func (fakeNews) Fetch(context.Context, string) ([]byte, error) {
+	return nil, errors.New("feed indisponivel")
+}
+
+type memTitulo struct {
+	Disponivel bool
+	Codigo     string
+}
+
+type mem struct {
+	state    map[string]store.State
+	pregoes  []time.Time
+	limpezas int
+	pl       *float64
+	pvp      *float64
+	dyAcao   *float64
+	beta     *float64
+	dyFii    *float64
+	pvpFii   *float64
+	titulos  map[string]memTitulo
+	setBeta  int
+	precos   []beta.Barra
+	indice   []beta.Barra
+}
+
+func novoMem() *mem {
+	return &mem{state: map[string]store.State{}, titulos: map[string]memTitulo{}}
+}
+
+func (m *mem) State(_ context.Context, fonte string) (store.State, bool, error) {
+	st, ok := m.state[fonte]
+	return st, ok, nil
+}
+
+func (m *mem) ApplyPregao(_ context.Context, in store.PregaoIn) error {
+	m.pregoes = append(m.pregoes, in.Data)
+	m.state["b3_pregao"] = store.State{Cursor: &in.Data}
+	return nil
+}
+
+func (m *mem) LimparMultiplos(_ context.Context, data time.Time) error {
+	m.limpezas++
+	m.pl, m.pvp, m.dyAcao = nil, nil, nil
+	m.dyFii = nil
+	m.state["multiplos_limpos"] = store.State{Cursor: &data}
+	return nil
+}
+
+func (m *mem) ApplyTesouro(_ context.Context, data time.Time, etag string, titulos []tesouro.Titulo) error {
+	for nome, row := range m.titulos {
+		row.Disponivel = false
+		m.titulos[nome] = row
+	}
+	for _, titulo := range titulos {
+		prev := m.titulos[titulo.Descricao]
+		prev.Disponivel = true
+		m.titulos[titulo.Descricao] = prev
+	}
+	m.state["tesouro"] = store.State{Cursor: &data, ETag: etag}
+	return nil
+}
+
+func (m *mem) ApplyInformes(context.Context, string, []cvm.Informe) error { return nil }
+func (m *mem) RecalcularPVP(context.Context) error                        { return nil }
+func (m *mem) EnsureFIIs(context.Context, []store.FIIIn) error            { return nil }
+func (m *mem) UpdateNomes(context.Context, map[string]string, map[string]string) error {
+	return nil
+}
+func (m *mem) Precos(context.Context, string, time.Time, time.Time) ([]beta.Barra, error) {
+	return m.precos, nil
+}
+func (m *mem) Indice(context.Context, string, time.Time, time.Time) ([]beta.Barra, error) {
+	return m.indice, nil
+}
+func (m *mem) AcoesBeta(context.Context) ([]store.AcaoBeta, error) {
+	return []store.AcaoBeta{{Ticker: "PETR4", Beta: m.beta}}, nil
+}
+func (m *mem) SetBeta(context.Context, string, float64) error {
+	m.setBeta++
+	return nil
+}
+func (m *mem) UpsertIndice(context.Context, string, []yahoo.Bar, bool) error { return nil }
+func (m *mem) UpsertCotacao(context.Context, string, string, time.Time) error {
+	return nil
+}
+func (m *mem) ApplyNews(context.Context, []news.Item) error                { return nil }
+func (m *mem) UpsertFechamentos(context.Context, []store.Fechamento) error { return nil }
+func (m *mem) EnsureCatalogo(context.Context, []store.AcaoIn, []store.FIIIn) error {
+	return nil
+}
+func (m *mem) SetState(_ context.Context, fonte string, cursor *time.Time, etag string) error {
+	m.state[fonte] = store.State{Cursor: cursor, ETag: etag}
+	return nil
+}

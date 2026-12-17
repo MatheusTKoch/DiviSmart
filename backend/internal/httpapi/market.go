@@ -145,7 +145,10 @@ func (s *Server) ativosLoad(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tesouro, err := db.QueryMaps(r.Context(), s.db,
-		"SELECT tesouroid, descricao, investimentominimo, vencimento, codigotitulo FROM tesouro_direto ORDER BY descricao ASC")
+		`SELECT tesouroid, descricao, investimentominimo, vencimento, codigotitulo
+		FROM tesouro_direto
+		WHERE disponivel
+		ORDER BY descricao ASC`)
 	if err != nil {
 		log.Printf("Erro ao carregar ativos de referência: %v", err)
 		writeText(w, http.StatusInternalServerError, "Erro interno no servidor ao carregar dados.")
