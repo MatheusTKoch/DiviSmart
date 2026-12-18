@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sobe Docker e o Postgres 17, roda a API Go no host e desliga tudo ao sair.
+# Sobe o Postgres 17 deste Compose, roda a API Go no host e para esses containers ao sair.
 # Dentro de container o mesmo arquivo não é usado: a imagem chama `divismart api`.
 set -euo pipefail
 
@@ -31,19 +31,6 @@ fi
 cleanup_ran=0
 server_pid=""
 
-stop_docker_if_idle() {
-  local running
-  running="$(docker ps -q --filter status=running 2>/dev/null || true)"
-  if [[ -n "$running" ]]; then
-    echo "Outros containers ainda estão rodando. O Docker continua no ar."
-    return
-  fi
-  echo "Nenhum container no ar. Parando o Docker."
-  sudo -n systemctl stop docker.socket || true
-  sudo -n systemctl stop docker.service || true
-  sudo -n systemctl stop containerd.service || true
-}
-
 cleanup() {
   local status=$?
   trap - EXIT INT TERM
@@ -59,14 +46,7 @@ cleanup() {
 
   if docker info >/dev/null 2>&1; then
     echo "Parando os containers do DiviSmart..."
-    # restart: always volta a subir o container quando o daemon inicia, mesmo parado.
-    docker update --restart no \
-      postgres_db divismart_api db_setup divismart_ingest ingest \
-      scraper_daily scraper_frequent scraper-daily scraper-frequent \
-      redis_cache express_server \
-      >/dev/null 2>&1 || true
-    docker compose stop >/dev/null 2>&1 || true
-    stop_docker_if_idle
+    docker compose stop app db-setup ingest db >/dev/null 2>&1 || true
   fi
 
   exit "$status"
@@ -75,34 +55,16 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 if ! docker info >/dev/null 2>&1; then
-  echo "Iniciando o Docker..."
-  if ! sudo -n systemctl start docker.service; then
-    echo "Não consegui iniciar o Docker sem senha. O arquivo /etc/sudoers.d/divismart-docker precisa permitir systemctl start docker.service." >&2
-    exit 1
-  fi
-  ready=0
-  for _ in $(seq 1 40); do
-    if docker info >/dev/null 2>&1; then
-      ready=1
-      break
-    fi
-    sleep 0.25
-  done
-  if [[ "$ready" != "1" ]]; then
-    echo "O Docker não respondeu depois de iniciado." >&2
-    exit 1
-  fi
+  echo "O Docker não está no ar. Inicie o serviço e rode de novo." >&2
+  exit 1
 fi
 
+# Containers antigos, de antes da ingestão. Uma vez: tira o restart para não voltarem.
 docker update --restart no \
-  postgres_db divismart_api db_setup divismart_ingest ingest \
   scraper_daily scraper_frequent scraper-daily scraper-frequent \
   redis_cache express_server \
   >/dev/null 2>&1 || true
-docker compose stop app db-setup ingest >/dev/null 2>&1 || true
-docker compose stop app db-setup ingest divismart_ingest \
-  scraper_daily scraper_frequent scraper-daily scraper-frequent \
-  >/dev/null 2>&1 || true
+docker compose stop app db-setup ingest db >/dev/null 2>&1 || true
 
 echo "Subindo Postgres 17..."
 docker compose up -d --wait --wait-timeout 300 --no-deps db
@@ -113,7 +75,7 @@ DIVISMART_STATE_DIR="$ROOT" POSTGRES_HOST_DB=127.0.0.1 \
 
 port="$(awk -F= '/^PORT=/{gsub(/["[:space:]]/, "", $2); print $2; exit}' .env)"
 port="${port:-3001}"
-echo "API em http://127.0.0.1:${port}  (Ctrl+C encerra o servidor, os containers e o Docker)"
+echo "API em http://127.0.0.1:${port}  (Ctrl+C encerra o servidor e os containers)"
 
 DIVISMART_STATE_DIR="$ROOT" POSTGRES_HOST_DB=127.0.0.1 \
   go run -C "$ROOT/backend" ./cmd/divismart api &

@@ -30,6 +30,9 @@ func run(args []string) error {
 	ctx := context.Background()
 	switch args[0] {
 	case "api":
+		if err := httpapi.ValidateSessionSecret(cfg.SessionSecret); err != nil {
+			return err
+		}
 		pool, err := db.Open(ctx, cfg)
 		if err != nil {
 			return err

@@ -32,7 +32,7 @@ A arquitetura do projeto foi definida para separar claramente interface, regras 
 - **Persistência principal:** PostgreSQL armazena usuários, carteiras, ativos, dividendos e demais registros do domínio.
 - **Autenticação:** token HMAC no header `Authorization: Bearer`, compatível com os tokens já emitidos. Não há sessão em Redis.
 - **Atualização de dados externos:** o mesmo binário executa `dbsetup`, `ingest` e `seed`.
-- **Execução em containers:** Docker Compose sobe Postgres, o setup do banco, o serviço `ingest` e a API (`divismart_api`).
+- **Execução em containers:** Docker Compose sobe Postgres, o setup do banco e a API (`divismart_api`). O serviço `ingest` existe para `docker compose run`; em produção o daily fica no timer do host, descrito em [docs/VPS_SETUP.md](docs/VPS_SETUP.md).
 - **Segurança de credenciais:** senhas são armazenadas com hash bcrypt e o fluxo de recuperação usa token temporário com expiração.
 
 ## Recursos
@@ -62,7 +62,11 @@ Para executar o DiviSmart, você precisará ter instalado:
 
 Crie um arquivo `.env` na raiz do projeto, baseado no `.env.example`, e preencha as variáveis de ambiente:
 
-Use [.env.example](.env.example) como base. O arquivo completo lista Postgres, `PORT` (porta HTTP da API, padrão 3001), `V_PORT` (porta publicada no host), `SESSION_SECRET` (assinatura do token), origens CORS e `SMTP_*` para o e-mail de redefinição de senha. As sete variáveis da ingestão (`B3_ARQUIVOS_BASE`, `B3_COTAHIST_BASE`, `TESOURO_CKAN_URL`, `CVM_FII_MENSAL_URL`, `INGEST_MIN_INTERVAL`, `INGEST_HTTP_TIMEOUT`, `INGEST_BACKFILL_TIMEOUT`) são opcionais: valor vazio cai no default do código.
+Use [.env.example](.env.example) como base. O arquivo completo lista Postgres, `PORT` (porta HTTP da API, padrão 3001), `V_PORT` (porta publicada no host, só em `127.0.0.1`), `SESSION_SECRET` (assinatura do token, pelo menos 32 bytes), origens CORS e `SMTP_*` para o e-mail de redefinição de senha. As sete variáveis da ingestão (`B3_ARQUIVOS_BASE`, `B3_COTAHIST_BASE`, `TESOURO_CKAN_URL`, `CVM_FII_MENSAL_URL`, `INGEST_MIN_INTERVAL`, `INGEST_HTTP_TIMEOUT`, `INGEST_BACKFILL_TIMEOUT`) são opcionais: valor vazio cai no default do código.
+
+`ALLOWED_ORIGINS` é só a origem, sem path e sem barra no fim: `http://localhost:5173` e a origem do GitHub Pages. `FRONTEND_URL` leva o base `/DiviSmart` e não leva barra no fim: `http://localhost:5173/DiviSmart` no dev server e `https://<usuario>.github.io/DiviSmart` no Pages.
+
+A VPS (API, Postgres, Caddy e o timer da ingestão) está em [docs/VPS_SETUP.md](docs/VPS_SETUP.md). O site continua no GitHub Pages.
 
 ## Instalação e Execução
 
@@ -87,7 +91,7 @@ npm install
 docker compose up --build
 ```
 
-Isso inicia PostgreSQL, o setup do banco, a ingestão (`ingest`) e a API Go no container `divismart_api`. O backfill do histórico roda à parte:
+Isso inicia PostgreSQL, o setup do banco, a ingestão (`ingest`) e a API Go no container `divismart_api`. Na VPS, `npm run deploy` sobe o banco, recria o `db-setup` e a API, e não deixa o `ingest` residente. O backfill do histórico roda à parte:
 
 ```bash
 docker compose run --rm ingest divismart ingest --mode=backfill
@@ -123,11 +127,10 @@ go run -C backend ./cmd/divismart seed
 npm run dev
 ```
 
-O aplicativo fica no endereço que o Vite imprimir. A API padrão do cliente é `http://localhost:3001`, ou `VITE_API_URL`.
+O aplicativo fica em `http://localhost:5173/DiviSmart/`. A API padrão do cliente é `http://localhost:3001`, ou `VITE_API_URL`.
 
 ## Próximos Passos
 
 - **Finalizar a seção de relatórios:** ampliar a visualização dos dados com gráficos e exportação.
-- **Agendar a ingestão diária:** repetir `divismart ingest --mode=daily` fora do container.
 - **Aprimorar a UX/UI:** refinar responsividade, animações e feedbacks visuais.
 - **Evoluir a camada de API:** expandir regras de negócio e validações de domínio.

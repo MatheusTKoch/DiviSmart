@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -42,7 +43,15 @@ func New(cfg config.Config, db *pgxpool.Pool) *Server {
 	return s
 }
 
+func ValidateSessionSecret(secret string) error {
+	if len(secret) < 32 {
+		return fmt.Errorf("SESSION_SECRET precisa de pelo menos 32 bytes")
+	}
+	return nil
+}
+
 func (s *Server) routes() {
+	s.mux.HandleFunc("GET /health", s.health)
 	s.mux.HandleFunc("POST /users_register", s.register)
 	s.mux.HandleFunc("POST /users_login", s.login)
 	s.mux.HandleFunc("POST /forgot-password", s.forgotPassword)
@@ -78,13 +87,25 @@ func (s *Server) Handler() http.Handler {
 	return s.withHeaders(s.withCORS(s.mux))
 }
 
+func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = io.WriteString(w, "ok")
+}
+
 func (s *Server) ListenAndServe() error {
+	if err := ValidateSessionSecret(s.cfg.SessionSecret); err != nil {
+		return err
+	}
 	addr := ":" + s.cfg.Port
 	log.Printf("Server rodando na porta %s.", s.cfg.Port)
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           s.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 	return srv.ListenAndServe()
 }

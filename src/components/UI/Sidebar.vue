@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import api from "../../api/main";
 
@@ -10,28 +9,26 @@ defineProps({
   },
 });
 
-let activeItem = ref("menu");
 const route = useRoute();
 const router = useRouter();
 const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`;
 
-onMounted(() => {
-  activeItem.value =
-    route.path === "/menu" ? "menu" : route.path.replace("/menu/", "");
-});
+function itemAtivo(chave: string): boolean {
+  if (chave === "menu") {
+    return route.path === "/menu";
+  }
+  return route.path === `/menu/${chave}` || route.path.startsWith(`/menu/${chave}/`);
+}
 
-function goToAccount() {
-  api
-    .post("/logout")
-    .then((res) => {
-      if (res.status == 200) {
-        localStorage.removeItem("auth_token");
-        router.push("/");
-      }
-    })
-    .catch((err) => {
-      console.log(err);
-    });
+async function goToAccount() {
+  try {
+    await api.post("/logout");
+  } catch (err) {
+    console.log(err);
+  } finally {
+    localStorage.removeItem("auth_token");
+    await router.push({ name: "home" });
+  }
 }
 </script>
 
@@ -39,8 +36,8 @@ function goToAccount() {
   <aside class="sidebar">
     <div class="sidebar-content">
       <ul class="nav-list">
-        <li :class="{ active: activeItem === 'menu' }">
-          <RouterLink to="/menu" @click="activeItem = 'menu'" class="nav-link">
+        <li :class="{ active: itemAtivo('menu') }">
+          <RouterLink to="/menu" class="nav-link">
             <svg
               class="nav-icon"
               xmlns="http://www.w3.org/2000/svg"
@@ -57,10 +54,9 @@ function goToAccount() {
           </RouterLink>
         </li>
 
-        <li :class="{ active: activeItem === 'carteira' }">
+        <li :class="{ active: itemAtivo('carteira') }">
           <RouterLink
             to="/menu/carteira"
-            @click="activeItem = 'carteira'"
             class="nav-link"
           >
             <svg
@@ -79,10 +75,9 @@ function goToAccount() {
           </RouterLink>
         </li>
 
-        <li :class="{ active: activeItem === 'acompanhamento' }">
+        <li :class="{ active: itemAtivo('acompanhamento') }">
           <RouterLink
             to="/menu/acompanhamento"
-            @click="activeItem = 'acompanhamento'"
             class="nav-link"
           >
             <svg
@@ -101,10 +96,9 @@ function goToAccount() {
           </RouterLink>
         </li>
 
-        <li :class="{ active: activeItem === 'dividendos' }">
+        <li :class="{ active: itemAtivo('dividendos') }">
           <RouterLink
             to="/menu/dividendos"
-            @click="activeItem = 'dividendos'"
             class="nav-link"
           >
             <svg
@@ -123,10 +117,9 @@ function goToAccount() {
           </RouterLink>
         </li>
 
-        <li :class="{ active: activeItem === 'analise-ativos' }">
+        <li :class="{ active: itemAtivo('analiseativos') }">
           <RouterLink
             to="/menu/analiseativos"
-            @click="activeItem = 'analise-ativos'"
             class="nav-link"
           >
             <svg
@@ -145,10 +138,9 @@ function goToAccount() {
           </RouterLink>
         </li>
 
-        <li :class="{ active: activeItem === 'relatorios' }">
+        <li :class="{ active: itemAtivo('relatorios') }">
           <RouterLink
             to="/menu/relatorios"
-            @click="activeItem = 'relatorios'"
             class="nav-link"
           >
             <svg

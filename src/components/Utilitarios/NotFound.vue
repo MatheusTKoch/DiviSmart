@@ -4,10 +4,9 @@ import { useRouter } from "vue-router";
 
 const router = useRouter();
 
-const retornarMenu = async () => {
-  await router.push("/menu");
-  router.go(0);
-};
+function voltarInicio() {
+  router.push({ name: "home" });
+}
 
 </script>
 
@@ -18,7 +17,7 @@ const retornarMenu = async () => {
     <div class="titulo">Ooops!</div>
     <div class="subtitulo">404 - Página não Encontrada</div>
     <p class="mensagem">
-      Por favor, retorne para a <a href="#" @click.prevent="retornarMenu">página inicial</a>
+      Por favor, retorne para a <a href="#" @click.prevent="voltarInicio">página inicial</a>
     </p>
     </div>
   </div>

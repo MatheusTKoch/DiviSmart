@@ -22,18 +22,15 @@ defineProps({
   },
 });
 
-function clearUser() {
-  api
-    .post("/logout")
-    .then((res) => {
-      if (res.status == 200) {
-        localStorage.removeItem("auth_token");
-        router.push("/");
-      }
-    })
-    .catch((err) => {
-      console.log(err);
-    });
+async function clearUser() {
+  try {
+    await api.post("/logout");
+  } catch (err) {
+    console.log(err);
+  } finally {
+    localStorage.removeItem("auth_token");
+    await router.push({ name: "home" });
+  }
 }
 </script>
 
@@ -81,8 +78,8 @@ function clearUser() {
             <button class="dropdown-item" @click="router.push('/menu/edit-profile'); dropdownOpen = false;">
               Editar Perfil
             </button>
-            <button class="dropdown-item" @click="router.push('/reset-password'); dropdownOpen = false;">
-              Redefinir Senha
+            <button class="dropdown-item" @click="router.push('/forgot-password'); dropdownOpen = false;">
+              Esqueci minha senha
             </button>
             <button class="dropdown-item btn-logout" @click="clearUser">
               <span>Sair</span>

@@ -10,11 +10,11 @@ import (
 	"time"
 )
 
-// MaxAge matches AUTH_TOKEN_MAX_AGE in src/auth/token.js (10 hours).
+// MaxAge is the token lifetime: 10 hours.
 const MaxAge = 10 * time.Hour
 
-// Claims is the JSON payload signed by the Node server.
-// Field order is part of the signature: JSON.stringify insertion order.
+// Claims is the signed JSON payload.
+// Field order is part of the signature.
 type Claims struct {
 	UserID     int   `json:"userId"`
 	IsDemo     bool  `json:"isDemo"`
@@ -23,8 +23,8 @@ type Claims struct {
 	Exp        int64 `json:"exp"`
 }
 
-// Create signs a token compatible with src/auth/token.js.
-// carteiraID nil is encoded as JSON null, which is what Node does by default.
+// Create signs the HMAC token.
+// A nil carteiraID is encoded as JSON null.
 func Create(secret string, userID int, isDemo, canLogout bool, carteiraID *int, now time.Time, maxAge time.Duration) (string, error) {
 	if maxAge <= 0 {
 		maxAge = MaxAge
@@ -68,7 +68,7 @@ func Verify(secret, token string, now time.Time) (Claims, bool) {
 	return claims, true
 }
 
-// ReadBearer reads "Authorization: Bearer <token>" the same way readAuthToken does.
+// ReadBearer reads "Authorization: Bearer <token>".
 func ReadBearer(secret, header string, now time.Time) (Claims, bool) {
 	if !strings.HasPrefix(header, "Bearer ") {
 		return Claims{}, false

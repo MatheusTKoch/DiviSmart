@@ -95,18 +95,7 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 
 mkdir -p -- "$DEPLOY_PATH/state"
-
-copy_lock() {
-  local name="$1"
-  local source="$DEPLOY_PATH/src/scripts/${name}"
-  local dest="$DEPLOY_PATH/state/${name}"
-  if [[ -f "$source" && ! -f "$dest" ]]; then
-    cp -a -- "$source" "$dest"
-  fi
-}
-
-copy_lock ".database_initialized.lock"
-copy_lock ".scraper_daily_last_run.lock"
+chmod 600 "$DEPLOY_PATH/.env"
 
 docker build -f "$REMOTE_TMP/Dockerfile" -t "$IMAGE" "$REMOTE_TMP"
 
@@ -121,9 +110,9 @@ compose() {
 
 # db-setup termina com código 0. `up --wait` no projeto
 # inteiro trata essa saída como falha, então cada etapa espera só o que fica no ar.
-# A ingestão não é esperada: falha dela não falha o deploy.
+# A ingestão diária não sobe aqui: o timer do host chama `compose run`.
 compose up -d --no-build --wait db
-compose up -d --no-build --no-deps db-setup
+compose up -d --no-build --no-deps --force-recreate db-setup
 setup_status="$(docker wait db_setup)"
 if [[ "$setup_status" != "0" ]]; then
   echo "db-setup terminou com código ${setup_status}." >&2
@@ -132,7 +121,6 @@ if [[ "$setup_status" != "0" ]]; then
 fi
 compose up -d --no-build --no-deps --wait app
 docker rm -f scraper_daily scraper_frequent >/dev/null 2>&1 || true
-compose up -d --no-build --no-deps ingest
 
 docker image prune -f
 
