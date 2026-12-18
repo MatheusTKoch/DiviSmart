@@ -35,7 +35,7 @@ func Run(ctx context.Context, cfg config.Config) error {
 		return err
 	}
 	if faltando := CatalogoInsuficiente(catalogo); len(faltando) > 0 {
-		return fmt.Errorf("O banco ainda não tem %s. Rode os scrapers antes do seed.", strings.Join(faltando, ", "))
+		return fmt.Errorf("O banco ainda não tem %s. Rode `divismart ingest --mode=daily` e o backfill antes do seed.", strings.Join(faltando, ", "))
 	}
 	tx, err := conn.Begin(ctx)
 	if err != nil {

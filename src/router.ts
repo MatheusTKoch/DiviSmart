@@ -46,4 +46,11 @@ const router = createRouter({
   routes
 });
 
+router.beforeEach((to) => {
+  const menu = to.path === "/menu" || to.path.startsWith("/menu/");
+  if (menu && !localStorage.getItem("auth_token")) {
+    return { name: "login" };
+  }
+});
+
 export default router;

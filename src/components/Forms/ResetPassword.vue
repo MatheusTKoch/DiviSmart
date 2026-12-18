@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import api from "../../api/main";
+import api, { apiErrorMessage } from "../../api/main";
 import Toast from "../UI/Toast.vue";
 import { Motion } from "@motionone/vue";
 
@@ -62,7 +62,7 @@ async function resetPassword() {
     });
     triggerToast("Sua senha foi redefinida com sucesso!", true);
   } catch (err: any) {
-    const msg = err.response?.data?.message || "Erro ao redefinir a senha.";
+    const msg = apiErrorMessage(err.response?.data) || "Erro ao redefinir a senha.";
     triggerToast(msg);
   }
 }

@@ -17,7 +17,8 @@ services:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 12
+      start_period: 30s
 
   db-setup:
     image: divismart-backend:${DIVISMART_TAG:?Informe DIVISMART_TAG}
@@ -38,6 +39,8 @@ services:
   ingest:
     image: divismart-backend:${DIVISMART_TAG:?Informe DIVISMART_TAG}
     pull_policy: never
+    container_name: divismart_ingest
+    restart: "no"
     depends_on:
       db-setup:
         condition: service_completed_successfully
@@ -56,7 +59,7 @@ services:
     container_name: divismart_api
     restart: always
     ports:
-      - "${V_PORT:-3001}:3001"
+      - "127.0.0.1:${V_PORT:-3001}:3001"
     depends_on:
       db-setup:
         condition: service_completed_successfully
@@ -66,6 +69,12 @@ services:
       PORT: "3001"
       POSTGRES_HOST_DB: db
     command: ["divismart", "api"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3001/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
 
 volumes:
   pgdata:

@@ -123,14 +123,9 @@ onMounted(async () => {
 
 watch(
   () => route.fullPath,
-  async () => {
-    loading.value = true;
-    try {
-      await verifyUser();
-    } catch (error) {
-      console.error(error);
-    } finally {
-      loading.value = false;
+  () => {
+    if (route.path === "/menu") {
+      void fetchNoticias();
     }
   },
 );

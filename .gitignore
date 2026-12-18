@@ -14,7 +14,7 @@ dist-ssr
 .env
 .env.production
 deploy.env
-VPS_SETUP.md
+/VPS_SETUP.md
 
 # Editor directories and files
 .vscode/*
@@ -31,6 +31,7 @@ VPS_SETUP.md
 DIVISMART_CONTEXT.md
 
 postgres_data/
+/state/
 .database_initialized.lock
 .scraper_daily_last_run.lock
 .scraper_last_run.lock

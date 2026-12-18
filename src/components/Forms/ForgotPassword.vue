@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import api from "../../api/main";
+import api, { apiErrorMessage } from "../../api/main";
 import Toast from "../UI/Toast.vue";
 import { Motion } from "@motionone/vue";
 
@@ -28,7 +28,7 @@ async function sendResetLink() {
     await api.post("/forgot-password", { email: email.value });
     triggerToast("Um link para redefinição de senha foi enviado para seu e-mail.", true);
   } catch (err: any) {
-    const msg = err.response?.data || "Erro ao enviar o link de redefinição.";
+    const msg = apiErrorMessage(err.response?.data) || "Erro ao enviar o link de redefinição.";
     triggerToast(msg);
   }
 }

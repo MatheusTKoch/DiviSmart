@@ -82,7 +82,7 @@ async function register() {
         if (res.data.token) {
           localStorage.setItem("auth_token", res.data.token);
         }
-        router.push("menu");
+        router.push({ name: "menuHome" });
       }
     } catch (err: any) {
       const msg = err.response?.data || "Erro ao realizar cadastro";
