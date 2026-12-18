@@ -16,6 +16,8 @@ O Docker publica em `0.0.0.0` uma porta mapeada sem endereço, e isso fura o UFW
 
 Parta de um Ubuntu atual. Crie um usuário de deploy, entre por chave, desligue root e senha no SSH, ligue o UFW e o fail2ban, e aplique atualização de segurança sem reboot automático. O fuso é `America/Sao_Paulo`, porque o timer da ingestão usa o relógio do host.
 
+Os blocos com `sudo` ficam na conta admin inicial, a que já administra a VPS. `<USUARIO_DEPLOY>` não entra no grupo `sudo` e não roda `sudo`: no Ubuntu esse grupo pede senha, e esta conta é criada sem senha. O deploy, o Compose e o timer usam só o grupo `docker`.
+
 ```bash
 sudo apt-get update
 sudo apt-get upgrade -y
@@ -23,23 +25,30 @@ sudo apt-get install -y ca-certificates curl ufw fail2ban unattended-upgrades
 sudo timedatectl set-timezone America/Sao_Paulo
 
 sudo adduser --disabled-password --gecos "" <USUARIO_DEPLOY>
-sudo usermod -aG sudo <USUARIO_DEPLOY>
 sudo install -d -m 700 /home/<USUARIO_DEPLOY>/.ssh
 sudo cp ~/.ssh/authorized_keys /home/<USUARIO_DEPLOY>/.ssh/authorized_keys
 sudo chown -R <USUARIO_DEPLOY>:<USUARIO_DEPLOY> /home/<USUARIO_DEPLOY>/.ssh
 sudo chmod 600 /home/<USUARIO_DEPLOY>/.ssh/authorized_keys
 ```
 
-Antes de reiniciar o SSH, abra um segundo terminal e entre como `<USUARIO_DEPLOY>` com a chave. `sudo -n true` só depois de configurar o sudo desse usuário. Aí sim:
+Antes de recarregar o SSH, abra um segundo terminal e entre como `<USUARIO_DEPLOY>` com a chave, só para confirmar o login. Não espere `sudo` nessa conta. Os blocos seguintes continuam na conta admin.
+
+O `sshd` fica com a primeira ocorrência de cada diretiva. Numa VPS Ubuntu de nuvem, `/etc/ssh/sshd_config.d/50-cloud-init.conf` costuma trazer `PasswordAuthentication yes` e é lido antes de um arquivo `99-`. O arquivo abaixo começa com `00-` para valer primeiro.
 
 ```bash
-sudo tee /etc/ssh/sshd_config.d/99-divismart.conf >/dev/null <<'EOF'
+sudo tee /etc/ssh/sshd_config.d/00-divismart.conf >/dev/null <<'EOF'
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PubkeyAuthentication yes
 EOF
 sudo sshd -t
+sudo sshd -T | grep -E '^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin|pubkeyauthentication) '
+```
+
+Só recarregue se essas quatro linhas forem `passwordauthentication no`, `kbdinteractiveauthentication no`, `permitrootlogin no` e `pubkeyauthentication yes`. Se a senha ainda aparecer como `yes`, pare: o arquivo da nuvem ganhou e o `no` não está valendo.
+
+```bash
 sudo systemctl reload ssh
 
 sudo ufw default deny incoming
@@ -47,7 +56,7 @@ sudo ufw default allow outgoing
 sudo ufw allow OpenSSH
 sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
-sudo ufw enable
+sudo ufw --force enable
 sudo ufw status verbose
 ```
 
@@ -89,11 +98,11 @@ sudo usermod -aG docker <USUARIO_DEPLOY>
 docker compose version
 ```
 
-Entre de novo na sessão para o grupo `docker` valer. O grupo `docker` administra o host. A chave desse usuário é a chave de deploy. O `deploy.env` não guarda chave privada: o exemplo do repositório já deixa a chave no `IdentityFile` ou no ssh-agent.
+Saia e entre de novo como `<USUARIO_DEPLOY>` para o grupo `docker` valer. O grupo `docker` administra o host; mesmo assim essa conta não recebe `sudo`. Apt, UFW, Caddy e systemd continuam na conta admin. A chave desse usuário é a chave de deploy. O `deploy.env` não guarda chave privada: o exemplo do repositório já deixa a chave no `IdentityFile` ou no ssh-agent.
 
 ## 4. Caddy
 
-O DNS de `api.seu-dominio.exemplo.com` aponta para o IP público da VPS antes de subir o Caddy. Um registro A, ou AAAA.
+O DNS de `api.seu-dominio.exemplo.com` aponta para o IP público da VPS antes de subir o Caddy. Um registro A, ou AAAA. Os comandos abaixo continuam na conta admin.
 
 ```bash
 sudo apt-get install -y debian-keyring debian-archive-keyring apt-transport-https
@@ -118,16 +127,14 @@ sudo systemctl reload caddy
 
 ## 5. Diretório e `.env`
 
-O caminho abaixo é o de `deploy.env.example` (`/var/www/divismart`). Quem mudar o diretório muda `DEPLOY_PATH` junto.
+O caminho abaixo é o de `deploy.env.example` (`/var/www/divismart`). Quem mudar o diretório muda `DEPLOY_PATH` junto. Ainda na conta admin. O `.env` é criado já com dono `<USUARIO_DEPLOY>`. Um `cat` da conta admin nesse diretório `755` não grava, e um `.env` com dono errado faz o `chmod 600` do `deploy.sh` (SSH como `<USUARIO_DEPLOY>`) recusar. O timer, que roda como esse usuário, também não leria o `env_file`.
 
 ```bash
 sudo install -d -o <USUARIO_DEPLOY> -g <USUARIO_DEPLOY> -m 755 /var/www/divismart
 sudo install -d -o <USUARIO_DEPLOY> -g <USUARIO_DEPLOY> -m 755 /var/www/divismart/state
-cd /var/www/divismart
-umask 077
 POSTGRES_PASSWORD="$(openssl rand -base64 32)"
 SESSION_SECRET="$(openssl rand -hex 32)"
-cat > .env <<EOF
+sudo -u <USUARIO_DEPLOY> tee /var/www/divismart/.env >/dev/null <<EOF
 POSTGRES_DB=divismart
 POSTGRES_USER=divismart
 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
@@ -146,13 +153,14 @@ SMTP_USER=
 SMTP_PASSWORD=
 SMTP_FROM=
 EOF
-chmod 600 .env
+sudo chown <USUARIO_DEPLOY>:<USUARIO_DEPLOY> /var/www/divismart/.env
+sudo chmod 600 /var/www/divismart/.env
 unset POSTGRES_PASSWORD SESSION_SECRET
 ```
 
 `SESSION_SECRET` precisa de pelo menos 32 bytes. `openssl rand -hex 32` gera 64 caracteres hexadecimais, o que passa nessa barra. A API recusa subir com um segredo mais curto.
 
-`ALLOWED_ORIGINS` é só a origem, sem path e sem barra final. `FRONTEND_URL` leva o base `/DiviSmart` e não leva barra final. SMTP vazio deixa o “esqueci a senha” sem e-mail. Preencha depois com senha de app, no mesmo arquivo `chmod 600`, sem commit. As sete variáveis `B3_*`, `TESOURO_*`, `CVM_*` e `INGEST_*` ficam de fora: o código já tem default.
+`ALLOWED_ORIGINS` é só a origem, sem path e sem barra final. `FRONTEND_URL` leva o base `/DiviSmart` e não leva barra final. SMTP vazio deixa o “esqueci a senha” sem e-mail. Preencha depois como `<USUARIO_DEPLOY>`, dono do arquivo, mantendo o modo `600`, sem commit. As sete variáveis `B3_*`, `TESOURO_*`, `CVM_*` e `INGEST_*` ficam de fora: o código já tem default.
 
 Na máquina de desenvolvimento, `deploy.env` (também `chmod 600`, fora do Git):
 
@@ -182,7 +190,7 @@ npm run deploy
 
 Isso envia o backend, constrói a imagem na VPS, recria o `db-setup` e sobe a API. Não sobe a ingestão residente. O deploy grava o compose de produção em `/var/www/divismart/docker-compose.yml` e o SHA em `.release`. O `.env` remoto fica em modo `600`. O script não imprime o conteúdo.
 
-Na VPS, ainda em `/var/www/divismart`:
+Na VPS, entre como `<USUARIO_DEPLOY>` e vá a `/var/www/divismart`. Estes três comandos não usam `sudo`:
 
 ```bash
 set -a
@@ -195,7 +203,7 @@ docker compose run --rm --no-deps app divismart seed
 
 O backfill é longo. O default de `INGEST_BACKFILL_TIMEOUT` é 5 minutos por arquivo anual. Daily e backfill disputam o mesmo lock: a segunda execução sai com código 0 se a primeira ainda estiver no meio. O seed exige catálogo. Rodar de novo substitui as posições das três carteiras demo. A carteira arrojada usa o beta depois do backfill.
 
-Timer, fora do container:
+Timer, fora do container. Volte à conta admin para gravar a unit:
 
 ```bash
 sudo tee /etc/systemd/system/divismart-ingest.service >/dev/null <<'EOF'
@@ -238,6 +246,8 @@ O secret `API_URL` do GitHub Actions é `https://api.seu-dominio.exemplo.com`, s
 
 ## 7. Verificação
 
+Como `<USUARIO_DEPLOY>`, no diretório da aplicação:
+
 ```bash
 curl -fsS --max-time 5 http://127.0.0.1:3001/health
 curl -fsS --max-time 10 https://api.seu-dominio.exemplo.com/health
@@ -245,6 +255,11 @@ docker compose ps
 docker logs --tail 80 divismart_api
 ss -lnt | awk 'NR==1 || /:22|:80|:443|:3001|:5432/'
 docker port postgres_db
+```
+
+Na conta admin:
+
+```bash
 sudo ufw status
 ```
 
@@ -256,6 +271,6 @@ De outro host, o browser em `https://<USUARIO_GITHUB>.github.io/DiviSmart/` faz 
 
 - Placeholders: `<USUARIO_DEPLOY>`, `<USUARIO_GITHUB>`, `api.seu-dominio.exemplo.com`, `acme@seu-dominio.exemplo.com`, `<HOSTNAME_PUBLICO>`, `<CAMINHO_DA_CHAVE>`.
 - O segredo só nasce no servidor, via `openssl`, dentro da substituição do shell, e o `unset` vem em seguida. O guia não ecoa a variável.
-- `.env` em modo `600`. `.release` só tem o SHA da imagem. A unit do systemd não contém senha; o Compose lê o `env_file`.
+- `<USUARIO_DEPLOY>` não está no grupo `sudo`. A administração da VPS fica na conta admin. O `.env` nasce com esse dono e modo `600`. `.release` só tem o SHA da imagem. A unit do systemd não contém senha; o Compose lê o `env_file`.
 - Nenhum IP público, bloco CIDR interno, token, chave ou senha de exemplo. Os únicos endereços numéricos são `127.0.0.1` (loopback do proxy e do `/health`) e `0.0.0.0` (o padrão do Docker que este guia manda não usar).
 - Antes do commit, o arquivo não casa com bloco PEM, prefixo de token do GitHub, prefixo de chave de acesso da AWS, chave pública SSH ou URL de conexão do Postgres.

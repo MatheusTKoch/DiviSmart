@@ -38,6 +38,7 @@ services:
   ingest:
     build: .
     container_name: divismart_ingest
+    restart: "no"
     depends_on:
       db-setup:
         condition: service_completed_successfully
