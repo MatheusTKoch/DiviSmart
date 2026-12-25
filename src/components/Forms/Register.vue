@@ -246,13 +246,17 @@ async function register() {
   text-align: center;
 }
 .titulo {
-  font-size: 1.6rem;
-  font-weight: 700;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
   margin-bottom: 6px;
 }
 .subtitulo {
   color: #94a3b8;
-  font-size: 0.9rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
 }
 
 .row-inputs {
@@ -266,7 +270,8 @@ async function register() {
 }
 .alert {
   color: #f87171;
-  font-size: 0.75rem;
+  font-size: 12px;
+  line-height: 16px;
   margin: 2px 0;
 }
 
@@ -280,7 +285,8 @@ async function register() {
   gap: 10px;
   cursor: pointer;
   color: #94a3b8;
-  font-size: 0.8rem;
+  font-size: 14px;
+  line-height: 20px;
   user-select: none;
 }
 
@@ -292,7 +298,8 @@ async function register() {
   padding: 12px;
   border-radius: 12px;
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 16px;
+  line-height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -331,7 +338,9 @@ async function register() {
   margin-top: 20px;
   text-align: center;
   color: #94a3b8;
-  font-size: 0.9rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
 }
 
 @media (max-width: 640px) {
@@ -343,7 +352,9 @@ async function register() {
     max-width: 100%;
   }
   .card-header .titulo {
-    font-size: 1.5rem;
+    font-size: 36px;
+    line-height: 40px;
+    letter-spacing: -0.9px;
   }
 }
 </style>

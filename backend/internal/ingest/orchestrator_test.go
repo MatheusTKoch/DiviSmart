@@ -127,6 +127,55 @@ func TestOrquestradorLimpaUmaVezEPreservaBetaCurto(t *testing.T) {
 	}
 }
 
+func TestProventosFalhaNaoApagaDividendos(t *testing.T) {
+	trade, cot := fixtures(t)
+	st := novoMem()
+	st.acoes = []store.CatalogoAtivo{{ID: 1, Ticker: "PETR4", ISIN: "BRPETRACNPR6"}}
+	st.divAcoes = []store.DividendoIn{{AtivoID: 1, Valor: "1.21", TipoProvento: "Dividendo", Status: "pago"}}
+	opt := opcoesBase(&scriptPregao{trade: trade, cot: cot}, st)
+	opt.Now = func() time.Time { return time.Date(2026, 12, 16, 15, 0, 0, 0, time.UTC) }
+	opt.ProventoAcao = erroProvento{}
+	opt.ProventoFII = erroProvento{}
+	opt.TesouroCupom = erroProvento{}
+	if err := Execute(context.Background(), opt); err != nil {
+		t.Fatal(err)
+	}
+	if len(st.divAcoes) != 1 || st.divAcoes[0].Valor != "1.21" {
+		t.Fatalf("dividendos %+v", st.divAcoes)
+	}
+}
+
+func TestProventosIngerePETRFiltrado(t *testing.T) {
+	trade, cot := fixtures(t)
+	st := novoMem()
+	st.acoes = []store.CatalogoAtivo{
+		{ID: 3, Ticker: "PETR3", ISIN: "BRPETRACNOR9"},
+		{ID: 4, Ticker: "PETR4", ISIN: "BRPETRACNPR6"},
+	}
+	body, err := os.ReadFile("provento/testdata/petr.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	opt := opcoesBase(&scriptPregao{trade: trade, cot: cot}, st)
+	opt.Now = func() time.Time { return time.Date(2026, 12, 25, 15, 0, 0, 0, time.UTC) }
+	opt.ProventoAcao = corpoProvento{body: body}
+	if err := Execute(context.Background(), opt); err != nil {
+		t.Fatal(err)
+	}
+	var petr4 int
+	for _, row := range st.divAcoes {
+		if row.AtivoID == 4 {
+			petr4++
+		}
+		if row.AtivoID == 3 && row.TipoProvento == "" {
+			t.Fatal("tipo vazio")
+		}
+	}
+	if petr4 != 4 {
+		t.Fatalf("PETR4 %d total %d", petr4, len(st.divAcoes))
+	}
+}
+
 func opcoesBase(pregao *scriptPregao, st *mem) Options {
 	return Options{
 		Mode:        "daily",
@@ -232,20 +281,26 @@ type memTitulo struct {
 }
 
 type mem struct {
-	state     map[string]store.State
-	pregoes   []time.Time
-	limpezas  int
-	pl        *float64
-	pvp       *float64
-	dyAcao    *float64
-	beta      *float64
-	dyFii     *float64
-	pvpFii    *float64
-	titulos   map[string]memTitulo
-	setBeta   int
-	precos    []beta.Barra
-	precosErr error
-	indice    []beta.Barra
+	state      map[string]store.State
+	pregoes    []time.Time
+	limpezas   int
+	pl         *float64
+	pvp        *float64
+	dyAcao     *float64
+	beta       *float64
+	dyFii      *float64
+	pvpFii     *float64
+	titulos    map[string]memTitulo
+	setBeta    int
+	precos     []beta.Barra
+	precosErr  error
+	indice     []beta.Barra
+	acoes      []store.CatalogoAtivo
+	fiis       []store.CatalogoAtivo
+	tesouroCat []store.CatalogoTesouro
+	divAcoes   []store.DividendoIn
+	divFIIs    []store.DividendoIn
+	divTesouro []store.DividendoIn
 }
 
 func novoMem() *mem {
@@ -316,7 +371,47 @@ func (m *mem) UpsertFechamentos(context.Context, []store.Fechamento) error { ret
 func (m *mem) EnsureCatalogo(context.Context, []store.AcaoIn, []store.FIIIn) error {
 	return nil
 }
+
+type erroProvento struct{}
+
+func (erroProvento) FetchCompany(context.Context, string) ([]byte, error) {
+	return nil, errors.New("b3 indisponivel")
+}
+func (erroProvento) FetchFund(context.Context, string) ([]byte, error) {
+	return nil, errors.New("b3 indisponivel")
+}
+func (erroProvento) Baixar(context.Context) ([]byte, error) {
+	return nil, errors.New("cupom indisponivel")
+}
+
+type corpoProvento struct{ body []byte }
+
+func (c corpoProvento) FetchCompany(context.Context, string) ([]byte, error) {
+	return c.body, nil
+}
+
 func (m *mem) SetState(_ context.Context, fonte string, cursor *time.Time, etag string) error {
 	m.state[fonte] = store.State{Cursor: cursor, ETag: etag}
+	return nil
+}
+func (m *mem) CatalogoAcoes(context.Context) ([]store.CatalogoAtivo, error) {
+	return m.acoes, nil
+}
+func (m *mem) CatalogoFIIs(context.Context) ([]store.CatalogoAtivo, error) {
+	return m.fiis, nil
+}
+func (m *mem) CatalogoTesouro(context.Context) ([]store.CatalogoTesouro, error) {
+	return m.tesouroCat, nil
+}
+func (m *mem) UpsertDividendosAcoes(_ context.Context, rows []store.DividendoIn) error {
+	m.divAcoes = append(m.divAcoes, rows...)
+	return nil
+}
+func (m *mem) UpsertDividendosFII(_ context.Context, rows []store.DividendoIn) error {
+	m.divFIIs = append(m.divFIIs, rows...)
+	return nil
+}
+func (m *mem) UpsertDividendosTesouro(_ context.Context, rows []store.DividendoIn) error {
+	m.divTesouro = append(m.divTesouro, rows...)
 	return nil
 }

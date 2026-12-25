@@ -136,14 +136,17 @@ function fecharModal() {
 
 .titulo {
   color: #f8fafc;
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   margin-bottom: 4px;
 }
 
 .subtitulo {
   color: #94a3b8;
-  font-size: 0.9rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
 }
 
 .modal-body {
@@ -158,7 +161,9 @@ function fecharModal() {
 
 .input-group label {
   color: #cbd5e1;
-  font-size: 0.85rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   padding-left: 4px;
 }
 
@@ -168,7 +173,9 @@ input {
   padding: 12px 16px;
   border-radius: 12px;
   color: white;
-  font-size: 1rem;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
   transition: all 0.3s;
   width: 100%;
   box-sizing: border-box;
@@ -192,7 +199,8 @@ button {
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
-  font-size: 0.95rem;
+  font-size: 16px;
+  line-height: 24px;
 }
 
 .btn-cadastrar {
@@ -232,7 +240,8 @@ button {
 
 .alert {
   color: #f87171;
-  font-size: 0.75rem;
+  font-size: 12px;
+  line-height: 16px;
   margin-top: 4px;
 }
 

@@ -77,6 +77,7 @@ func (s *Server) routes() {
 
 	s.mux.HandleFunc("POST /cotacoes_load", s.auth(s.cotacoesLoad))
 	s.mux.HandleFunc("POST /dividendos_load", s.auth(s.dividendosLoad))
+	s.mux.HandleFunc("POST /dividendos_agenda", s.auth(s.dividendosAgenda))
 	s.mux.HandleFunc("POST /chart_dividendos", s.auth(s.chartDividendos))
 	s.mux.HandleFunc("POST /ativos_load", s.auth(s.ativosLoad))
 	s.mux.HandleFunc("GET /noticias", s.auth(s.noticias))

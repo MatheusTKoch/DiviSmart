@@ -58,7 +58,9 @@ const cancel = () => {
 }
 
 .confirmation-modal-header h3 {
-  font-size: 1.5rem;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   margin-bottom: 1rem;
   background: linear-gradient(135deg, #3b82f6, #1e40af);
   -webkit-background-clip: text;
@@ -67,7 +69,9 @@ const cancel = () => {
 }
 
 .confirmation-modal-body p {
-  font-size: 1.1rem;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
   margin-bottom: 1.5rem;
   color: #94a3b8;
 }
@@ -80,7 +84,8 @@ const cancel = () => {
 
 .btn {
   padding: 0.75rem 1.5rem;
-  font-size: 1rem;
+  font-size: 16px;
+  line-height: 24px;
   flex: 1;
 }
 

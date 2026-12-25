@@ -12,6 +12,8 @@ import { CanvasRenderer } from "echarts/renderers";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import Spinner from "../UI/Spinner.vue";
+import NumberTicker from "../UI/NumberTicker.vue";
+import { seriesColor, sws, swsTooltipItem } from "../../charts/swsTheme";
 
 echarts.use([
   PieChart,
@@ -55,9 +57,9 @@ const resumo = ref<ResumoCarteira | null>(null);
 const chartDom = ref<HTMLElement | null>(null);
 
 const cores = {
-  rendaFixa: "#60a5fa",
-  acoes: "#2563eb",
-  fii: "#38bdf8",
+  rendaFixa: seriesColor(0),
+  acoes: seriesColor(1),
+  fii: seriesColor(2),
   fundo: "#0f172a",
 };
 
@@ -124,13 +126,10 @@ function buildChartOption() {
 
   return {
     backgroundColor: "transparent",
+    color: sws.series,
+    textStyle: { fontFamily: sws.fontFamily },
     tooltip: {
-      trigger: "item",
-      backgroundColor: "rgba(15, 23, 42, 0.96)",
-      borderColor: "rgba(255, 255, 255, 0.08)",
-      textStyle: {
-        color: "#f8fafc",
-      },
+      ...swsTooltipItem(),
       formatter: (params: any) => {
         const total = Number(resumo.value?.valores || 0);
         const value = Number(params.value || 0);
@@ -160,10 +159,17 @@ function buildChartOption() {
         },
         label: {
           show: false,
+          fontFamily: sws.fontFamily,
+          fontSize: 12,
+          color: "rgba(255,255,255,0.5)",
         },
         emphasis: {
           scale: true,
           scaleSize: 10,
+          label: {
+            fontFamily: sws.fontFamily,
+            color: "rgba(255,255,255,0.7)",
+          },
         },
         labelLine: {
           show: false,
@@ -322,7 +328,9 @@ onBeforeUnmount(() => {
         <aside class="summary-card">
           <div class="summary-top">
             <span class="summary-label">Valor total</span>
-            <strong class="summary-value">{{ formatCurrency(resumo?.valores || 0) }}</strong>
+            <strong class="summary-value">
+              <NumberTicker :value="resumo?.valores || 0" />
+            </strong>
           </div>
 
           <div class="summary-metrics">
@@ -417,14 +425,17 @@ onBeforeUnmount(() => {
 }
 
 .chart-card-title {
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   color: #f8fafc;
 }
 
 .chart-card-subtitle {
   margin-top: 0.35rem;
-  font-size: 0.92rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: #94a3b8;
 }
 
@@ -449,13 +460,17 @@ onBeforeUnmount(() => {
 
 .summary-label {
   color: #94a3b8;
-  font-size: 0.9rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
 }
 
 .summary-value {
   color: #f8fafc;
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  line-height: 1.05;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
 }
 
 .summary-metrics {
@@ -503,8 +518,9 @@ onBeforeUnmount(() => {
 }
 
 .breakdown-badge {
-  font-size: 0.8rem;
+  font-size: 12px;
   font-weight: 700;
+  line-height: 16px;
   color: #f8fafc;
   padding: 0.35rem 0.7rem;
   border-radius: 999px;
@@ -514,20 +530,24 @@ onBeforeUnmount(() => {
 
 .breakdown-percent {
   color: var(--accent-color);
-  font-weight: 700;
-  font-size: 1rem;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 24px;
 }
 
 .breakdown-value {
   color: #f8fafc;
-  font-size: 1.5rem;
-  font-weight: 800;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   margin-bottom: 0.25rem;
 }
 
 .breakdown-meta {
   color: #94a3b8;
-  font-size: 0.9rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   margin-bottom: 1rem;
 }
 
@@ -587,7 +607,8 @@ onBeforeUnmount(() => {
   }
 
   .summary-value {
-    font-size: 1.5rem;
+    font-size: 36px;
+    line-height: 40px;
   }
 }
 </style>

@@ -9,7 +9,19 @@ import {
   generateClientPdf,
   type DividendReportItem,
 } from "../../scripts/utils/reportGenerator";
+import { paidTesouroLoadItems } from "../../scripts/utils/dashboardAgenda";
 import Toast from "../UI/Toast.vue";
+import {
+  accumulateSeries,
+  formatBRL,
+  linhaSWS,
+  seriesColor,
+  sws,
+  swsGrid,
+  swsTooltipAxis,
+  swsXAxis,
+  swsYAxis,
+} from "../../charts/swsTheme";
 
 const router = useRouter();
 let idCarteira = ref("");
@@ -84,16 +96,19 @@ function ensureChartInitialized() {
   if (!chartInstance && chartDom.value) {
     chartInstance = echarts.init(chartDom.value);
     chartInstance.setOption({
+      backgroundColor: "transparent",
+      color: sws.series,
+      textStyle: { fontFamily: sws.fontFamily },
       title: {
         text: "Selecione um tipo de gráfico",
         left: "center",
-        textStyle: { color: "#f8fafc" },
+        textStyle: { color: "#f8fafc", fontFamily: sws.fontFamily, fontSize: 14, fontWeight: 500 },
       },
-      tooltip: {},
-      xAxis: { type: "category", data: [], axisLabel: { color: "#f8fafc" } },
-      yAxis: { type: "value", axisLabel: { color: "#f8fafc" } },
+      tooltip: swsTooltipAxis(),
+      xAxis: swsXAxis([]),
+      yAxis: swsYAxis(),
       series: [],
-      grid: { left: "3%", right: "4%", bottom: "3%", containLabel: true },
+      grid: { ...swsGrid, top: 48 },
     });
   }
 }
@@ -109,42 +124,73 @@ async function updateChart() {
   try {
     if (tipoRelatorio.value === "chart_cotacoes") {
       chartInstance.setOption({
+        backgroundColor: "transparent",
+        textStyle: { fontFamily: sws.fontFamily },
         title: {
           text: "Desculpe, dados históricos de cotações não estão disponíveis.",
           left: "center",
-          textStyle: { color: "#f8fafc" },
+          textStyle: { color: "#f8fafc", fontFamily: sws.fontFamily, fontSize: 14, fontWeight: 500 },
         },
-        xAxis: { data: [] },
+        xAxis: swsXAxis([]),
+        yAxis: swsYAxis(),
         series: [],
-      });
+        grid: { ...swsGrid, top: 48 },
+      }, true);
       chartInstance.hideLoading();
       return;
     } 
     
     if (tipoRelatorio.value === "chart_dividendos") {
-      chartTitle = "Gráfico de Dividendos";
+      chartTitle = "Proventos acumulados";
       const res = await api.post("/chart_dividendos", {
         cID: idCarteira.value,
         dataInicial: dataInicial.value,
         dataFinal: dataFinal.value,
       });
-      xAxisData = res.data.map((item: any) => item.data);
-      seriesData = res.data.map((item: any) => item.valor);
+      const rows = Array.isArray(res.data) ? res.data : [];
+      xAxisData = rows.map((item: any) => item.data);
+      seriesData = accumulateSeries(rows.map((item: any) => item.valor));
     }
 
     chartInstance.setOption({
-      title: { text: chartTitle, left: "center", textStyle: { color: "#f8fafc" } },
-      tooltip: { trigger: "axis" },
-      xAxis: { type: "category", data: xAxisData, axisLabel: { color: "#f8fafc" } },
-      yAxis: { type: "value", axisLabel: { color: "#f8fafc" } },
-      series: [{ name: chartTitle, type: "line", data: seriesData, itemStyle: { color: "#3b82f6" } }],
-      grid: { left: "3%", right: "4%", bottom: "3%", containLabel: true },
-    });
+      backgroundColor: "transparent",
+      color: sws.series,
+      textStyle: { fontFamily: sws.fontFamily },
+      title: {
+        text: chartTitle,
+        left: "center",
+        textStyle: { color: "#f8fafc", fontFamily: sws.fontFamily, fontSize: 14, fontWeight: 500 },
+      },
+      tooltip: {
+        ...swsTooltipAxis(),
+        formatter: (items: unknown) => {
+          if (!Array.isArray(items) || items.length === 0) return "";
+          const first = items[0] as { axisValue?: string };
+          const linhas = items.map((it: { seriesName?: string; data?: number }) => {
+            return `${it.seriesName}: ${formatBRL(Number(it.data ?? 0))}`;
+          });
+          return first.axisValue ? `${first.axisValue}<br/>${linhas.join("<br/>")}` : linhas.join("<br/>");
+        },
+      },
+      xAxis: swsXAxis(xAxisData),
+      yAxis: swsYAxis(),
+      series: [linhaSWS(chartTitle, seriesData, seriesColor(0), true)],
+      grid: { ...swsGrid, top: 48 },
+    }, true);
   } catch (error) {
     console.error("Erro ao carregar dados do gráfico:", error);
     chartInstance.setOption({
-      title: { text: "Erro ao carregar dados", left: "center", textStyle: { color: "#f8fafc" } },
-    });
+      backgroundColor: "transparent",
+      textStyle: { fontFamily: sws.fontFamily },
+      title: {
+        text: "Erro ao carregar dados",
+        left: "center",
+        textStyle: { color: "#f8fafc", fontFamily: sws.fontFamily, fontSize: 14, fontWeight: 500 },
+      },
+      xAxis: swsXAxis([]),
+      yAxis: swsYAxis(),
+      series: [],
+    }, true);
   } finally {
     chartInstance.hideLoading();
   }
@@ -169,6 +215,7 @@ async function generateReport() {
     const carteiraSelecionada = carteiras.value.find((c) => c.CarteiraID === idCarteira.value);
     let dividendosAcoes: DividendReportItem[] = [];
     let dividendosFii: DividendReportItem[] = [];
+    let dividendosTesouro: DividendReportItem[] = [];
     if (tipoRelatorio.value === "chart_dividendos") {
       const dividendosRes = await api.post("/dividendos_load", {
         cID: idCarteira.value,
@@ -177,6 +224,7 @@ async function generateReport() {
       });
       dividendosAcoes = dividendosRes.data.acao || [];
       dividendosFii = dividendosRes.data.fii || [];
+      dividendosTesouro = paidTesouroLoadItems(dividendosRes.data.tesouro) as DividendReportItem[];
     }
 
     if (pdfReportUrl.value) URL.revokeObjectURL(pdfReportUrl.value);
@@ -188,6 +236,7 @@ async function generateReport() {
       chartInstance: chartInstance,
       dividendosAcoes,
       dividendosFii,
+      dividendosTesouro,
     });
     showPdfReport.value = true;
     return;

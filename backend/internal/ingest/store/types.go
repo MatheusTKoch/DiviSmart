@@ -48,3 +48,26 @@ type AcaoBeta struct {
 	Ticker string
 	Beta   *float64
 }
+
+// CatalogoAtivo é um ticker já presente no catálogo.
+type CatalogoAtivo struct {
+	ID     int
+	Ticker string
+	ISIN   string
+}
+
+// CatalogoTesouro é um título já gravado em tesouro_direto.
+type CatalogoTesouro struct {
+	ID        int
+	Descricao string
+}
+
+// DividendoIn é um provento pronto para upsert.
+type DividendoIn struct {
+	AtivoID       int
+	DataPagamento time.Time
+	Valor         string
+	DataCom       *time.Time
+	TipoProvento  string
+	Status        string
+}

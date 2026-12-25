@@ -134,12 +134,17 @@ async function resetPassword() {
 }
 
 .card-header .titulo {
-  font-size: 1.6rem;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
   margin-bottom: 8px;
 }
 
 .card-header .subtitulo {
-  font-size: 0.95rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: #94a3b8;
   margin-bottom: 24px;
 }

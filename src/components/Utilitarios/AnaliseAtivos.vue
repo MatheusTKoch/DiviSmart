@@ -421,11 +421,12 @@ onMounted(async () => {
 }
 
 .sidebar-title {
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
   text-transform: uppercase;
   color: #94a3b8;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.4px;
 }
 
 .asset-list {
@@ -460,13 +461,17 @@ onMounted(async () => {
 }
 
 .ticker {
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
   color: #f8fafc;
   display: block;
 }
 
 .name {
-  font-size: 0.8rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: #94a3b8;
   display: block;
   max-width: 150px;
@@ -476,8 +481,9 @@ onMounted(async () => {
 }
 
 .badge {
-  font-size: 0.75rem;
+  font-size: 12px;
   font-weight: 600;
+  line-height: 16px;
   color: #f8fafc;
   background: rgba(255, 255, 255, 0.08);
   padding: 0.25rem 0.6rem;
@@ -491,23 +497,28 @@ onMounted(async () => {
 }
 
 .asset-type-tag {
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
   text-transform: uppercase;
   color: #60a5fa;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.4px;
 }
 
 .asset-ticker-title {
-  font-size: 1.8rem;
+  font-size: 36px;
   font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
   color: #f8fafc;
   margin: 0.2rem 0;
 }
 
 .company-name {
   color: #94a3b8;
-  font-size: 0.95rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   margin: 0;
 }
 
@@ -517,12 +528,17 @@ onMounted(async () => {
 
 .price-label {
   display: block;
-  font-size: 0.85rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: #94a3b8;
 }
 
 .price-value {
-  font-size: 1.75rem;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
   color: #f8fafc;
 }
 
@@ -544,16 +560,19 @@ onMounted(async () => {
 .section-kicker {
   display: block;
   color: #fbbf24;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: 0.4px;
   text-transform: uppercase;
 }
 
 .fixed-income-heading h3 {
   margin: 0.25rem 0 0;
   color: #f8fafc;
-  font-size: 1.1rem;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
 }
 
 .maturity-status {
@@ -561,8 +580,9 @@ onMounted(async () => {
   border-radius: 999px;
   color: #fef3c7;
   background: rgba(245, 158, 11, 0.18);
-  font-size: 0.78rem;
+  font-size: 12px;
   font-weight: 700;
+  line-height: 16px;
   white-space: nowrap;
 }
 
@@ -597,28 +617,36 @@ onMounted(async () => {
 }
 
 .metric-label {
-  font-size: 0.85rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: #94a3b8;
 }
 
 .metric-value {
-  font-size: 1.4rem;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   color: #f8fafc;
   margin-top: 0.3rem;
 }
 
 .metric-sub {
-  font-size: 0.75rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: #64748b;
   margin-top: 0.25rem;
 }
 
 .font-md {
-  font-size: 1.15rem;
+  font-size: 16px;
+  line-height: 24px;
 }
 
 .font-sm {
-  font-size: 0.85rem;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .state-container,
@@ -628,7 +656,9 @@ onMounted(async () => {
   align-items: center;
   min-height: 220px;
   color: #94a3b8;
-  font-size: 0.95rem;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
   text-align: center;
 }
 

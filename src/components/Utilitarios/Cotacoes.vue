@@ -62,8 +62,9 @@ function loadCotacoes() {
 }
 
 .cotacoes-card h3 {
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   margin-bottom: 16px;
   color: #3b82f6;
   display: flex;
@@ -84,12 +85,16 @@ function loadCotacoes() {
 }
 
 .ativo {
+  font-size: 16px;
   font-weight: 600;
+  line-height: 24px;
   color: #cbd5e1;
 }
 
 .valor {
+  font-size: 16px;
   font-weight: 700;
+  line-height: 24px;
   color: #3b82f6;
 }
 

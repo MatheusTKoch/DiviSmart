@@ -584,6 +584,95 @@ func isinChave(s string) (string, bool) {
 	return s, true
 }
 
+func (s *Store) CatalogoAcoes(ctx context.Context) ([]CatalogoAtivo, error) {
+	return s.catalogoAtivos(ctx, `SELECT acaoid, ticker, COALESCE(isin, '') FROM acoes ORDER BY ticker`)
+}
+
+func (s *Store) CatalogoFIIs(ctx context.Context) ([]CatalogoAtivo, error) {
+	return s.catalogoAtivos(ctx, `SELECT fundoimobiliarioid, ticker, COALESCE(isin, '') FROM fundo_imobiliario ORDER BY ticker`)
+}
+
+func (s *Store) catalogoAtivos(ctx context.Context, sql string) ([]CatalogoAtivo, error) {
+	rows, err := s.pool.Query(ctx, sql)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []CatalogoAtivo
+	for rows.Next() {
+		var item CatalogoAtivo
+		if err := rows.Scan(&item.ID, &item.Ticker, &item.ISIN); err != nil {
+			return nil, err
+		}
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) CatalogoTesouro(ctx context.Context) ([]CatalogoTesouro, error) {
+	rows, err := s.pool.Query(ctx, `SELECT tesouroid, descricao FROM tesouro_direto`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []CatalogoTesouro
+	for rows.Next() {
+		var item CatalogoTesouro
+		if err := rows.Scan(&item.ID, &item.Descricao); err != nil {
+			return nil, err
+		}
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) UpsertDividendosAcoes(ctx context.Context, rows []DividendoIn) error {
+	return s.upsertDividendos(ctx, `
+		INSERT INTO dividendos_acoes (datapagamento, valorpagamento, acaoid, datacom, tipoprovento, status)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (acaoid, datapagamento, tipoprovento) DO UPDATE SET
+			valorpagamento = EXCLUDED.valorpagamento,
+			datacom = EXCLUDED.datacom,
+			status = EXCLUDED.status`, rows)
+}
+
+func (s *Store) UpsertDividendosFII(ctx context.Context, rows []DividendoIn) error {
+	return s.upsertDividendos(ctx, `
+		INSERT INTO dividendos_fii (datapagamento, valorpagamento, fiid, datacom, tipoprovento, status)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (fiid, datapagamento, tipoprovento) DO UPDATE SET
+			valorpagamento = EXCLUDED.valorpagamento,
+			datacom = EXCLUDED.datacom,
+			status = EXCLUDED.status`, rows)
+}
+
+func (s *Store) UpsertDividendosTesouro(ctx context.Context, rows []DividendoIn) error {
+	return s.upsertDividendos(ctx, `
+		INSERT INTO dividendos_tesouro (datapagamento, valorpagamento, tesouroid, datacom, tipoprovento, status)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (tesouroid, datapagamento, tipoprovento) DO UPDATE SET
+			valorpagamento = EXCLUDED.valorpagamento,
+			datacom = EXCLUDED.datacom,
+			status = EXCLUDED.status`, rows)
+}
+
+func (s *Store) upsertDividendos(ctx context.Context, sql string, rows []DividendoIn) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	return s.begin(ctx, func(tx pgx.Tx) error {
+		for _, row := range rows {
+			if row.AtivoID == 0 || row.Valor == "" || row.TipoProvento == "" {
+				continue
+			}
+			if _, err := tx.Exec(ctx, sql, row.DataPagamento, row.Valor, row.AtivoID, row.DataCom, row.TipoProvento, row.Status); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 func tickerOK(s string) bool {
 	if s == "" || len(s) > 6 {
 		return false

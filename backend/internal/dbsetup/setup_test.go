@@ -36,7 +36,7 @@ func TestReconcileComLock(t *testing.T) {
 		FROM information_schema.columns
 		WHERE table_schema = 'public'
 		  AND (
-		    column_name IN ('datapregao', 'taxacompra', 'disponivel', 'segmento_atuacao')
+		    column_name IN ('datapregao', 'taxacompra', 'disponivel', 'segmento_atuacao', 'datacom', 'tipoprovento', 'status')
 		    OR table_name = 'fii_informe'
 		  )`)
 	if err != nil {
@@ -57,9 +57,35 @@ func TestReconcileComLock(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	for _, need := range []string{"datapregao", "taxacompra", "disponivel", "segmento_atuacao", "fii_informe"} {
+	for _, need := range []string{"datapregao", "taxacompra", "disponivel", "segmento_atuacao", "fii_informe", "datacom", "tipoprovento", "status"} {
 		if !found[need] {
 			t.Fatalf("information_schema sem %s (%v)", need, found)
 		}
+	}
+	var oldUnique int
+	if err := pool.QueryRow(ctx, `
+		SELECT count(*) FROM pg_constraint
+		WHERE conname IN (
+			'dividendos_acoes_acaoid_datapagamento_key',
+			'dividendos_fii_fiid_datapagamento_key',
+			'dividendos_tesouro_tesouroid_datapagamento_key'
+		)`).Scan(&oldUnique); err != nil {
+		t.Fatal(err)
+	}
+	if oldUnique != 0 {
+		t.Fatalf("unicidade antiga ainda presente: %d", oldUnique)
+	}
+	var newUnique int
+	if err := pool.QueryRow(ctx, `
+		SELECT count(*) FROM pg_indexes
+		WHERE indexname IN (
+			'dividendos_acoes_acaoid_datapagamento_tipoprovento_key',
+			'dividendos_fii_fiid_datapagamento_tipoprovento_key',
+			'dividendos_tesouro_tesouroid_datapagamento_tipoprovento_key'
+		)`).Scan(&newUnique); err != nil {
+		t.Fatal(err)
+	}
+	if newUnique != 3 {
+		t.Fatalf("unicidade nova %d", newUnique)
 	}
 }

@@ -33,6 +33,12 @@ type Store interface {
 	UpsertFechamentos(ctx context.Context, rows []store.Fechamento) error
 	EnsureCatalogo(ctx context.Context, acoes []store.AcaoIn, fiis []store.FIIIn) error
 	SetState(ctx context.Context, fonte string, cursor *time.Time, etag string) error
+	CatalogoAcoes(ctx context.Context) ([]store.CatalogoAtivo, error)
+	CatalogoFIIs(ctx context.Context) ([]store.CatalogoAtivo, error)
+	CatalogoTesouro(ctx context.Context) ([]store.CatalogoTesouro, error)
+	UpsertDividendosAcoes(ctx context.Context, rows []store.DividendoIn) error
+	UpsertDividendosFII(ctx context.Context, rows []store.DividendoIn) error
+	UpsertDividendosTesouro(ctx context.Context, rows []store.DividendoIn) error
 }
 
 // PregaoSource entrega o CSV de negócios e o TXT do COTAHIST do dia.
@@ -74,4 +80,19 @@ type AnualSource interface {
 // Locker segura pg_try_advisory_lock na mesma conexão até o unlock.
 type Locker interface {
 	Lock(ctx context.Context) (unlock func(), acquired bool, err error)
+}
+
+// ProventoAcaoSource baixa o suplemento de uma companhia listada.
+type ProventoAcaoSource interface {
+	FetchCompany(ctx context.Context, issuingCompany string) ([]byte, error)
+}
+
+// ProventoFIISource baixa o suplemento de um FII.
+type ProventoFIISource interface {
+	FetchFund(ctx context.Context, identifierFund string) ([]byte, error)
+}
+
+// TesouroCupomSource baixa o CSV de cupons já escolhido no CKAN.
+type TesouroCupomSource interface {
+	Baixar(ctx context.Context) ([]byte, error)
 }

@@ -4,7 +4,9 @@ import { nextTick, onMounted, ref, computed } from "vue";
 import { useRouter } from "vue-router";
 import Spinner from "../UI/Spinner.vue";
 import DividendosChart from "../UI/DividendosChart.vue";
+import DividendosSubnav from "../UI/DividendosSubnav.vue";
 import Toast from "../UI/Toast.vue";
+import { paidTesouroLoadItems } from "../../scripts/utils/dashboardAgenda";
 
 interface DADOSGRAFICO {
   data: number;
@@ -20,6 +22,7 @@ let dataFinal = ref();
 let showValores = ref(false);
 let dadosAcoes = ref();
 let dadosFii = ref();
+let dadosTesouro = ref();
 let showGraph = ref(false);
 let loading = ref(true);
 const showToast = ref(false);
@@ -64,9 +67,31 @@ let dadosRelatoriosFii = computed(() => {
   return Array.from(mesDadosMap.values());
 });
 
+let dadosRelatorioTesouro = computed(() => {
+  let mesDadosMap = new Map<string, DADOSGRAFICO>();
+  if (!dadosTesouro.value) return [];
+  for (const dados of dadosTesouro.value) {
+    let atualData: number = new Date(dados.DataPagamento).getMonth() + 1;
+    let atualValor: number = Number(
+      (dados.ValorPagamento * dados.Quantidade).toPrecision(3),
+    );
+    let tipo: number = 2;
+    let chave = `${atualData}-${tipo}`;
+    if (mesDadosMap.has(chave)) {
+      mesDadosMap.get(chave)!.valor += atualValor;
+    } else {
+      mesDadosMap.set(chave, { data: atualData, valor: atualValor, tipo });
+    }
+  }
+  return Array.from(mesDadosMap.values());
+});
+
 let dadosRelatorioFinal = computed(() => {
   let mesDadosFinal: DADOSGRAFICO[] = [];
-  mesDadosFinal = dadosRelatorioAcao.value.concat(dadosRelatoriosFii.value);
+  mesDadosFinal = dadosRelatorioAcao.value.concat(
+    dadosRelatoriosFii.value,
+    dadosRelatorioTesouro.value,
+  );
   return mesDadosFinal;
 });
 
@@ -88,12 +113,14 @@ let dadosPorMes = computed(() => {
     mes: number;
     acao: { valor: number; tipo: number } | null;
     fii: { valor: number; tipo: number } | null;
+    tesouro: { valor: number; tipo: number } | null;
   }[] = [];
   for (const mes in dadosAgrupadosPorMes.value) {
     const itens = dadosAgrupadosPorMes.value[mes];
     const acao = itens.find((item) => item.tipo === 0) || null;
     const fii = itens.find((item) => item.tipo === 1) || null;
-    resultado.push({ mes: Number(mes), acao, fii });
+    const tesouro = itens.find((item) => item.tipo === 2) || null;
+    resultado.push({ mes: Number(mes), acao, fii, tesouro });
   }
   return resultado.sort((a, b) => a.mes - b.mes);
 });
@@ -111,6 +138,12 @@ const series = computed(() => [
     name: "FIIs",
     data: dadosPorMes.value.map((i) =>
       i.fii ? Number(i.fii.valor.toFixed(2)) : 0,
+    ),
+  },
+  {
+    name: "Tesouro",
+    data: dadosPorMes.value.map((i) =>
+      i.tesouro ? Number(i.tesouro.valor.toFixed(2)) : 0,
     ),
   },
 ]);
@@ -175,6 +208,7 @@ function carregarRelatorio() {
           showValores.value = true;
           dadosAcoes.value = res.data.acao;
           dadosFii.value = res.data.fii;
+          dadosTesouro.value = paidTesouroLoadItems(res.data.tesouro);
           showGraph.value = true;
         });
       })
@@ -197,9 +231,11 @@ function triggerToast(message: string, success: boolean = false) {
 
 <template>
   <div v-if="loading">
+    <DividendosSubnav />
     <Spinner></Spinner>
   </div>
   <div v-else class="conteudo page-panel">
+    <DividendosSubnav />
     <div class="header-section">
       <div class="titulo">Dividendos</div>
       <div class="descricao">
@@ -241,7 +277,11 @@ function triggerToast(message: string, success: boolean = false) {
         <div class="detail-card">
           <h4>Ações</h4>
           <div class="scroll-list">
-            <div v-for="acao in dadosAcoes" :key="acao.Ticker" class="item">
+            <div
+              v-for="(acao, index) in dadosAcoes"
+              :key="`${acao.Ticker}-${acao.DataPagamento}-${acao.TipoProvento || ''}-${index}`"
+              class="item"
+            >
               {{ acao.Ticker }} - {{ acao.Descricao }} | R$
               {{ (acao.ValorPagamento * acao.Quantidade).toFixed(2) }} |
               {{ formatDateSafe(acao.DataPagamento) }}
@@ -251,10 +291,29 @@ function triggerToast(message: string, success: boolean = false) {
         <div class="detail-card">
           <h4>Fundos Imobiliários</h4>
           <div class="scroll-list">
-            <div v-for="fii in dadosFii" :key="fii.Ticker" class="item">
+            <div
+              v-for="(fii, index) in dadosFii"
+              :key="`${fii.Ticker}-${fii.DataPagamento}-${fii.TipoProvento || ''}-${index}`"
+              class="item"
+            >
               {{ fii.Ticker }} - {{ fii.Descricao }} | R$
               {{ (fii.ValorPagamento * fii.Quantidade).toFixed(2) }} |
               {{ formatDateSafe(fii.DataPagamento) }}
+            </div>
+          </div>
+        </div>
+        <div class="detail-card">
+          <h4>Tesouro Direto</h4>
+          <p class="helper-text">Cupons pagos no período, estimados pela quantidade atual da posição.</p>
+          <div class="scroll-list">
+            <div
+              v-for="(cupom, index) in dadosTesouro"
+              :key="`${cupom.Descricao}-${cupom.DataPagamento}-${index}`"
+              class="item"
+            >
+              {{ cupom.Descricao }} | R$
+              {{ (cupom.ValorPagamento * cupom.Quantidade).toFixed(2) }} |
+              {{ formatDateSafe(cupom.DataPagamento) }}
             </div>
           </div>
         </div>
@@ -280,8 +339,10 @@ function triggerToast(message: string, success: boolean = false) {
 }
 
 .titulo {
-  font-size: 2.5rem;
+  font-size: 36px;
   font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
   background: linear-gradient(135deg, #3b82f6, #1e40af);
   -webkit-background-clip: text;
   background-clip: text;
@@ -290,7 +351,9 @@ function triggerToast(message: string, success: boolean = false) {
 }
 
 .descricao {
-  font-size: 1.2rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: #94a3b8;
 }
 
@@ -309,7 +372,9 @@ function triggerToast(message: string, success: boolean = false) {
 }
 
 label {
-  font-size: 0.9rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: #f8fafc;
   margin-bottom: 0.5rem;
 }
@@ -320,7 +385,9 @@ label {
   border-radius: 8px;
   background: var(--bg-surface-strong);
   color: var(--text-main);
-  font-size: 1rem;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
   color-scheme: dark;
 }
 
@@ -336,8 +403,9 @@ select.input-field,
   color: #f8fafc;
   padding: 0.75rem 1.5rem;
   border-radius: 8px;
-  font-size: 1rem;
+  font-size: 16px;
   font-weight: 600;
+  line-height: 24px;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
   transition: all 0.3s ease;
@@ -355,7 +423,9 @@ select.input-field,
 
 .chart-section h3 {
   text-align: center;
-  font-size: 1.5rem;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   margin-bottom: 1rem;
 }
 
@@ -376,7 +446,9 @@ select.input-field,
 
 .details-section h3 {
   text-align: center;
-  font-size: 1.5rem;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   margin-bottom: 1rem;
 }
 
@@ -384,6 +456,13 @@ select.input-field,
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
+}
+
+.helper-text {
+  margin: 0 0 0.75rem;
+  font-size: 14px;
+  line-height: 20px;
+  color: #94a3b8;
 }
 
 .detail-card {
@@ -396,7 +475,9 @@ select.input-field,
 }
 
 .detail-card h4 {
-  font-size: 1.2rem;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   margin-bottom: 0.5rem;
   color: #f8fafc;
 }
@@ -424,7 +505,9 @@ select.input-field,
 .item {
   padding: 0.5rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  font-size: 0.9rem;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
   color: #94a3b8;
 }
 
@@ -435,7 +518,9 @@ select.input-field,
   }
 
   .titulo {
-    font-size: 2rem;
+    font-size: 36px;
+    line-height: 40px;
+    letter-spacing: -0.9px;
   }
 
   .form-section {

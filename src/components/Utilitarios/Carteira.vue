@@ -211,8 +211,10 @@ async function sendID(num: number) {
 }
 
 .titulo {
-  font-size: 2.5rem;
+  font-size: 36px;
   font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
   background: linear-gradient(135deg, #3b82f6, #1e40af);
   -webkit-background-clip: text;
   background-clip: text;
@@ -221,7 +223,9 @@ async function sendID(num: number) {
 }
 
 .subtitulo {
-  font-size: 1.2rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: #94a3b8;
   margin-bottom: 1.5rem;
 }
@@ -232,8 +236,9 @@ async function sendID(num: number) {
   color: #f8fafc;
   padding: 0.75rem 1.5rem;
   border-radius: 12px;
-  font-size: 1rem;
+  font-size: 16px;
   font-weight: 600;
+  line-height: 24px;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
   transition: all 0.3s ease;
@@ -245,7 +250,9 @@ async function sendID(num: number) {
 }
 
 .carteira-lista h3 {
-  font-size: 1.5rem;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   margin-bottom: 1rem;
   color: #f8fafc;
 }
@@ -279,8 +286,9 @@ async function sendID(num: number) {
 }
 
 .nome {
-  font-size: 1.2rem;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   color: #f8fafc;
 }
 
@@ -326,11 +334,14 @@ async function sendID(num: number) {
   }
 
   .titulo {
-    font-size: 2rem;
+    font-size: 36px;
+    line-height: 40px;
+    letter-spacing: -0.9px;
   }
 
   .subtitulo {
-    font-size: 1rem;
+    font-size: 14px;
+    line-height: 20px;
   }
 
   .carteiras-grid {

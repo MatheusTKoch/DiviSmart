@@ -35,7 +35,10 @@ type Config struct {
 	AppPassword           string
 	B3ArquivosBase        string
 	B3CotahistBase        string
+	B3ListedCompanyURL    string
+	B3ListedFundsURL      string
 	TesouroCKANURL        string
+	TesouroCupomCKANURL   string
 	CVMFIIMensalURL       string
 	IngestMinInterval     time.Duration
 	IngestHTTPTimeout     time.Duration
@@ -101,7 +104,10 @@ func Load() Config {
 		AppPassword:           os.Getenv("APP_PASSWORD"),
 		B3ArquivosBase:        envOr("B3_ARQUIVOS_BASE", "https://arquivos.b3.com.br"),
 		B3CotahistBase:        envOr("B3_COTAHIST_BASE", "https://bvmf.bmfbovespa.com.br/InstDados/SerHist"),
+		B3ListedCompanyURL:    envOr("B3_LISTED_COMPANY_URL", "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany"),
+		B3ListedFundsURL:      envOr("B3_LISTED_FUNDS_URL", "https://sistemaswebb3-listados.b3.com.br/fundsProxy/fundsCall/GetListedSupplementFunds"),
 		TesouroCKANURL:        envOr("TESOURO_CKAN_URL", "https://www.tesourotransparente.gov.br/ckan/api/3/action/package_show?id=taxas-dos-titulos-ofertados-pelo-tesouro-direto"),
+		TesouroCupomCKANURL:   envOr("TESOURO_CUPOM_CKAN_URL", "https://www.tesourotransparente.gov.br/ckan/api/3/action/package_show?id=resgates-do-tesouro-direto"),
 		CVMFIIMensalURL:       envOr("CVM_FII_MENSAL_URL", "https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS"),
 		IngestMinInterval:     envDuration("INGEST_MIN_INTERVAL", 2*time.Second),
 		IngestHTTPTimeout:     envDuration("INGEST_HTTP_TIMEOUT", 60*time.Second),

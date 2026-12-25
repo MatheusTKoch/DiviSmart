@@ -1,6 +1,8 @@
 :root {
-  font-family: "Poppins", sans-serif;
-  font-weight: 500;
+  font-family: "Inter", "Inter Fallback", Helvetica, Arial, sans-serif;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 24px;
   font-style: normal;
   color: #f8fafc;
   background: #020617;
@@ -43,8 +45,25 @@ body {
     radial-gradient(circle at bottom right, rgba(14, 165, 233, 0.08), transparent 26%),
     var(--bg-deep);
   color: var(--text-main);
+  font-family: "Inter", "Inter Fallback", Helvetica, Arial, sans-serif;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 24px;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+p,
+li,
+td,
+th,
+label,
+input,
+select,
+textarea {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
 }
 
 * {
@@ -110,9 +129,11 @@ img {
 }
 
 .texto-titulo {
-  font-size: xx-large;
+  font-size: 36px;
   padding-bottom: 0.75rem;
   font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
   background: var(--gradient-accent);
   -webkit-background-clip: text;
   background-clip: text;
@@ -120,9 +141,10 @@ img {
 }
 
 .text {
-  font-size: medium;
+  font-size: 16px;
+  font-weight: 400;
   padding-top: 1rem;
-  line-height: 1.6;
+  line-height: 24px;
   color: var(--text-muted);
 }
 
@@ -140,8 +162,10 @@ button.carteira:hover {
 }
 
 .titulo {
-  font-size: 2.5rem;
+  font-size: 36px;
   font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
   background: var(--gradient-accent);
   -webkit-background-clip: text;
   background-clip: text;
@@ -151,7 +175,9 @@ button.carteira:hover {
 
 .descricao,
 .subtitulo {
-  font-size: 1.2rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: var(--text-muted);
 }
 
@@ -174,7 +200,9 @@ button.carteira:hover {
 }
 
 .form-group label {
-  font-size: 0.9rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: #f8fafc;
   margin-bottom: 0.5rem;
 }
@@ -185,7 +213,9 @@ button.carteira:hover {
   border-radius: 8px;
   background: var(--bg-surface-strong);
   color: var(--text-main);
-  font-size: 1rem;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
   color-scheme: dark;
 }
 
@@ -211,8 +241,9 @@ select.field-input option:hover {
   color: #f8fafc;
   padding: 0.75rem 1.5rem;
   border-radius: 8px;
-  font-size: 1rem;
+  font-size: 16px;
   font-weight: 600;
+  line-height: 24px;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
   transition: all 0.3s ease;
@@ -238,7 +269,9 @@ select.field-input option:hover {
   margin-top: 2rem;
   text-align: center;
   color: #ffcc00;
-  font-size: 1.1rem;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
 }
 
 @media (max-width: 768px) {
@@ -255,7 +288,9 @@ select.field-input option:hover {
   }
 
   .titulo {
-    font-size: 2rem;
+    font-size: 36px;
+    line-height: 40px;
+    letter-spacing: -0.9px;
   }
 
   .form-section {
@@ -270,15 +305,19 @@ select.field-input option:hover {
 
 @media (max-width: 480px) {
   .texto-titulo {
-    font-size: large;
+    font-size: 36px;
+    line-height: 40px;
+    letter-spacing: -0.9px;
   }
 
   .text {
-    font-size: small;
+    font-size: 16px;
+    line-height: 24px;
   }
 
   button.carteira {
-    font-size: small;
+    font-size: 16px;
+    line-height: 24px;
   }
 }
 
@@ -327,9 +366,10 @@ select.field-input option:hover {
 }
 
 .page-title {
-  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-size: 36px;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 40px;
+  letter-spacing: -0.9px;
   margin-bottom: 0.5rem;
   background: var(--gradient-brand);
   -webkit-background-clip: text;
@@ -339,8 +379,9 @@ select.field-input option:hover {
 
 .page-subtitle {
   color: var(--text-muted);
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
 }
 
 .stack {
@@ -356,8 +397,9 @@ select.field-input option:hover {
 }
 
 .field-label {
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
   color: var(--text-soft);
   padding-left: 2px;
 }
@@ -421,10 +463,32 @@ select.field-input option:hover {
 }
 
 .section-title {
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   color: var(--text-soft);
   margin-bottom: 0.9rem;
+}
+
+.eyebrow {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.kpi-value {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
+}
+
+.helper-text {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
 }
 
 .centered-card {
@@ -540,7 +604,9 @@ select.field-input option:hover {
   }
 
   .page-title {
-    font-size: 1.75rem;
+    font-size: 36px;
+    line-height: 40px;
+    letter-spacing: -0.9px;
   }
 
   .button-primary,

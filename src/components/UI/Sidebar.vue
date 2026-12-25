@@ -158,6 +158,27 @@ async function goToAccount() {
             <span>Relatórios</span>
           </RouterLink>
         </li>
+
+        <li :class="{ active: itemAtivo('noticias') }">
+          <RouterLink
+            to="/menu/noticias"
+            class="nav-link"
+          >
+            <svg
+              class="nav-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              height="24"
+              viewBox="0 -960 960 960"
+              width="24"
+              fill="currentColor"
+            >
+              <path
+                d="M160-120q-33 0-56.5-23.5T80-200v-560q0-33 23.5-56.5T160-840h480q33 0 56.5 23.5T720-760v560q0 33-23.5 56.5T640-120H160Zm0-80h480v-560H160v560Zm80-80h320v-80H240v80Zm0-160h320v-80H240v80Zm0-160h200v-80H240v80Zm560 360q-17 0-28.5-11.5T760-280v-400q0-17 11.5-28.5T800-720q17 0 28.5 11.5T840-680v400q0 17-11.5 28.5T800-240Z"
+              />
+            </svg>
+            <span>Notícias</span>
+          </RouterLink>
+        </li>
       </ul>
 
       <div class="footer-sidebar" :class="{ 'footer-sidebar--demo': isDemo }">
@@ -168,7 +189,7 @@ async function goToAccount() {
           </button>
         </p>
         <div class="footer-meta">
-          <span class="version">V 1.0.0</span>
+          <span class="version">V 2.0.0</span>
           <div class="brand-lockup sidebar-brand">
             <img :src="logoUrl" alt="" class="brand-mark brand-mark--sm" width="20" height="20" />
             <span class="brand">DiviSmart</span>
@@ -215,8 +236,9 @@ async function goToAccount() {
   gap: 12px;
   padding: 12px 16px;
   border-radius: var(--radius-md);
-  font-size: 0.95rem;
+  font-size: 14px;
   font-weight: 500;
+  line-height: 20px;
   transition: all 0.2s ease;
 }
 
@@ -238,6 +260,7 @@ async function goToAccount() {
 li.active .nav-link {
   color: var(--text-main);
   background: rgba(59, 130, 246, 0.12);
+  font-weight: 600;
 }
 
 li.active .nav-icon {
@@ -261,8 +284,9 @@ li.active .nav-icon {
 
 .demo-cta {
   margin: 0;
-  font-size: 0.75rem;
-  line-height: 1.4;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: #64748b;
 }
 
@@ -289,7 +313,9 @@ li.active .nav-icon {
 }
 
 .version {
-  font-size: 0.75rem;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
   color: #64748b;
 }
 
@@ -304,8 +330,9 @@ li.active .nav-icon {
 }
 
 .brand {
-  font-size: 0.75rem;
+  font-size: 12px;
   font-weight: 700;
+  line-height: 16px;
   color: var(--text-soft);
   letter-spacing: 0.04em;
 }
@@ -339,8 +366,8 @@ li.active .nav-icon {
   .footer-sidebar--demo .demo-cta {
     display: block;
     text-align: center;
-    font-size: 0.65rem;
-    line-height: 1.3;
+    font-size: 12px;
+    line-height: 16px;
   }
 
   .footer-sidebar--demo .footer-meta {
@@ -398,7 +425,8 @@ li.active .nav-icon {
   }
 
   .footer-sidebar--demo .demo-cta {
-    font-size: 0.7rem;
+    font-size: 12px;
+    line-height: 16px;
     text-align: center;
     width: 100%;
   }

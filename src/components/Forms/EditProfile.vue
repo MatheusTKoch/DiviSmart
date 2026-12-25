@@ -185,14 +185,19 @@ onMounted(loadProfile);
 }
 
 .titulo {
-  font-size: 2rem;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
   margin-bottom: 0.5rem;
 }
 
 .subtitulo {
   margin: 0;
   color: var(--text-muted);
-  line-height: 1.6;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
 }
 
 .profile-form {

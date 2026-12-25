@@ -92,16 +92,18 @@ export default {
 
 .demo-card h2 {
   margin-top: 1.5rem;
-  font-size: 1.25rem;
+  font-size: 18px;
   color: var(--text-main);
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 24px;
 }
 
 .demo-card p {
   margin-top: 0.5rem;
-  font-size: 0.9rem;
+  font-size: 16px;
+  font-weight: 400;
   color: var(--text-muted);
-  line-height: 1.5;
+  line-height: 24px;
 }
 
 .demo-actions {
@@ -129,7 +131,8 @@ export default {
 
 .home-link {
   color: var(--accent-soft);
-  font-size: 0.9rem;
+  font-size: 14px;
+  line-height: 20px;
   text-decoration: none;
   font-weight: 500;
 }

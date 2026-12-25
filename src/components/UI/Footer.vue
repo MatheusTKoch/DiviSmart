@@ -52,7 +52,9 @@
 
 .footer-left p {
   color: #475569;
-  font-size: 0.75rem;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
 }
 
 .github-link {
@@ -75,8 +77,9 @@
 }
 
 .github-text {
-  font-size: 0.75rem;
+  font-size: 12px;
   font-weight: 500;
+  line-height: 16px;
 }
 
 @media (max-width: 640px) {

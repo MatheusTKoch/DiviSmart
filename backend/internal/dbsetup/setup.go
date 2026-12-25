@@ -191,8 +191,11 @@ var schemaStatements = []string{
 		datapagamento TIMESTAMP WITHOUT TIME ZONE NOT NULL,
 		valorpagamento NUMERIC(15, 2),
 		acaoid INT NOT NULL,
+		datacom DATE,
+		tipoprovento VARCHAR(30),
+		status VARCHAR(20),
 		FOREIGN KEY (acaoid) REFERENCES acoes("acaoid"),
-		UNIQUE(acaoid, datapagamento)
+		UNIQUE(acaoid, datapagamento, tipoprovento)
 	)`,
 	`CREATE TABLE IF NOT EXISTS fundo_imobiliario (
 		fundoimobiliarioid SERIAL PRIMARY KEY,
@@ -219,8 +222,11 @@ var schemaStatements = []string{
 		datapagamento TIMESTAMP WITHOUT TIME ZONE NOT NULL,
 		valorpagamento NUMERIC(15, 2),
 		fiid INT NOT NULL,
+		datacom DATE,
+		tipoprovento VARCHAR(30),
+		status VARCHAR(20),
 		FOREIGN KEY (fiid) REFERENCES fundo_imobiliario("fundoimobiliarioid"),
-		UNIQUE(fiid, datapagamento)
+		UNIQUE(fiid, datapagamento, tipoprovento)
 	)`,
 	`CREATE TABLE IF NOT EXISTS tesouro_direto (
 		tesouroid SERIAL PRIMARY KEY,
@@ -285,7 +291,31 @@ var schemaStatements = []string{
 		datapagamento TIMESTAMP WITHOUT TIME ZONE NOT NULL,
 		valorpagamento NUMERIC(15, 2),
 		tesouroid INT NOT NULL,
+		datacom DATE,
+		tipoprovento VARCHAR(30),
+		status VARCHAR(20),
 		FOREIGN KEY (tesouroid) REFERENCES tesouro_direto("tesouroid"),
-		UNIQUE(tesouroid, datapagamento)
+		UNIQUE(tesouroid, datapagamento, tipoprovento)
 	)`,
+	`ALTER TABLE dividendos_acoes ADD COLUMN IF NOT EXISTS datacom DATE`,
+	`ALTER TABLE dividendos_acoes ADD COLUMN IF NOT EXISTS tipoprovento VARCHAR(30)`,
+	`ALTER TABLE dividendos_acoes ADD COLUMN IF NOT EXISTS status VARCHAR(20)`,
+	`ALTER TABLE dividendos_fii ADD COLUMN IF NOT EXISTS datacom DATE`,
+	`ALTER TABLE dividendos_fii ADD COLUMN IF NOT EXISTS tipoprovento VARCHAR(30)`,
+	`ALTER TABLE dividendos_fii ADD COLUMN IF NOT EXISTS status VARCHAR(20)`,
+	`ALTER TABLE dividendos_tesouro ADD COLUMN IF NOT EXISTS datacom DATE`,
+	`ALTER TABLE dividendos_tesouro ADD COLUMN IF NOT EXISTS tipoprovento VARCHAR(30)`,
+	`ALTER TABLE dividendos_tesouro ADD COLUMN IF NOT EXISTS status VARCHAR(20)`,
+	`ALTER TABLE dividendos_acoes DROP CONSTRAINT IF EXISTS dividendos_acoes_acaoid_datapagamento_key`,
+	`ALTER TABLE dividendos_fii DROP CONSTRAINT IF EXISTS dividendos_fii_fiid_datapagamento_key`,
+	`ALTER TABLE dividendos_tesouro DROP CONSTRAINT IF EXISTS dividendos_tesouro_tesouroid_datapagamento_key`,
+	`DROP INDEX IF EXISTS dividendos_acoes_acaoid_datapagamento_key`,
+	`DROP INDEX IF EXISTS dividendos_fii_fiid_datapagamento_key`,
+	`DROP INDEX IF EXISTS dividendos_tesouro_tesouroid_datapagamento_key`,
+	`CREATE UNIQUE INDEX IF NOT EXISTS dividendos_acoes_acaoid_datapagamento_tipoprovento_key
+		ON dividendos_acoes (acaoid, datapagamento, tipoprovento)`,
+	`CREATE UNIQUE INDEX IF NOT EXISTS dividendos_fii_fiid_datapagamento_tipoprovento_key
+		ON dividendos_fii (fiid, datapagamento, tipoprovento)`,
+	`CREATE UNIQUE INDEX IF NOT EXISTS dividendos_tesouro_tesouroid_datapagamento_tipoprovento_key
+		ON dividendos_tesouro (tesouroid, datapagamento, tipoprovento)`,
 }

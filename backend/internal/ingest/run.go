@@ -20,6 +20,7 @@ import (
 	"divismart/backend/internal/ingest/cvm"
 	"divismart/backend/internal/ingest/httpx"
 	"divismart/backend/internal/ingest/news"
+	"divismart/backend/internal/ingest/provento"
 	"divismart/backend/internal/ingest/store"
 	"divismart/backend/internal/ingest/tesouro"
 	"divismart/backend/internal/ingest/yahoo"
@@ -43,6 +44,9 @@ type Options struct {
 	Yahoo           YahooSource
 	News            NewsSource
 	Anual           AnualSource
+	ProventoAcao    ProventoAcaoSource
+	ProventoFII     ProventoFIISource
+	TesouroCupom    TesouroCupomSource
 }
 
 // Run abre o banco, segura o advisory lock e executa daily ou backfill.
@@ -71,6 +75,9 @@ func Run(ctx context.Context, cfg config.Config, mode string) error {
 		Yahoo:           realYahoo{HTTP: client},
 		News:            realNews{HTTP: client},
 		Anual:           realAnual{HTTP: client, Base: cfg.B3CotahistBase, Timeout: cfg.IngestBackfillTimeout},
+		ProventoAcao:    realProventoAcao{HTTP: client, Base: cfg.B3ListedCompanyURL},
+		ProventoFII:     realProventoFII{HTTP: client, Base: cfg.B3ListedFundsURL},
+		TesouroCupom:    realTesouroCupom{HTTP: client, URL: cfg.TesouroCupomCKANURL},
 	}
 	return Execute(ctx, opt)
 }
@@ -151,6 +158,9 @@ func (o Options) daily(ctx context.Context) error {
 	}
 	o.yahooDaily(ctx)
 	o.rss(ctx)
+	o.proventosAcoes(ctx)
+	o.proventosFIIs(ctx)
+	o.proventosTesouro(ctx)
 	return fatal
 }
 
@@ -669,6 +679,167 @@ func (o Options) saveLast(body []byte) {
 	_ = os.WriteFile(filepath.Join(dir, "last.csv"), body, 0o644)
 }
 
+func (o Options) proventosAcoes(ctx context.Context) {
+	if o.ProventoAcao == nil || o.Store == nil {
+		return
+	}
+	catalogo, err := o.Store.CatalogoAcoes(ctx)
+	if err != nil {
+		log.Printf("fonte=b3_proventos_acoes status=erro %v", err)
+		return
+	}
+	if len(catalogo) == 0 {
+		return
+	}
+	hoje := o.hoje()
+	byTicker := map[string]store.CatalogoAtivo{}
+	var tickers []string
+	for _, item := range catalogo {
+		byTicker[item.Ticker] = item
+		tickers = append(tickers, item.Ticker)
+	}
+	raizes := provento.RootTickers(tickers)
+	var gravar []store.DividendoIn
+	for raiz, grupo := range raizes {
+		body, err := o.ProventoAcao.FetchCompany(ctx, raiz)
+		if err != nil {
+			log.Printf("fonte=b3_proventos_acoes status=erro %s %v", raiz, err)
+			continue
+		}
+		brutos, err := provento.ParseCompany(body)
+		if err != nil {
+			log.Printf("fonte=b3_proventos_acoes status=erro %s %v", raiz, err)
+			continue
+		}
+		for _, ticker := range grupo {
+			item := byTicker[ticker]
+			filtrados := provento.FiltrarAcao(brutos, ticker, item.ISIN, len(grupo))
+			var linhas []provento.Linha
+			for _, bruto := range filtrados {
+				linha, ok := provento.Normalizar(ticker, bruto, hoje)
+				if !ok {
+					continue
+				}
+				linhas = append(linhas, linha)
+			}
+			for _, linha := range provento.Dedup(linhas) {
+				gravar = append(gravar, store.DividendoIn{
+					AtivoID: item.ID, DataPagamento: linha.DataPagamento, Valor: linha.Valor,
+					DataCom: linha.DataCom, TipoProvento: linha.TipoProvento, Status: linha.Status,
+				})
+			}
+		}
+	}
+	if err := o.Store.UpsertDividendosAcoes(ctx, gravar); err != nil {
+		log.Printf("fonte=b3_proventos_acoes status=erro %v", err)
+	}
+}
+
+func (o Options) proventosFIIs(ctx context.Context) {
+	if o.ProventoFII == nil || o.Store == nil {
+		return
+	}
+	catalogo, err := o.Store.CatalogoFIIs(ctx)
+	if err != nil {
+		log.Printf("fonte=b3_proventos_fii status=erro %v", err)
+		return
+	}
+	if len(catalogo) == 0 {
+		return
+	}
+	hoje := o.hoje()
+	byTicker := map[string]store.CatalogoAtivo{}
+	var tickers []string
+	for _, item := range catalogo {
+		byTicker[item.Ticker] = item
+		tickers = append(tickers, item.Ticker)
+	}
+	fundos := provento.FundTickers(tickers)
+	var gravar []store.DividendoIn
+	for ident, grupo := range fundos {
+		body, err := o.ProventoFII.FetchFund(ctx, ident)
+		if err != nil {
+			log.Printf("fonte=b3_proventos_fii status=erro %s %v", ident, err)
+			continue
+		}
+		brutos, err := provento.ParseFund(body)
+		if err != nil {
+			log.Printf("fonte=b3_proventos_fii status=erro %s %v", ident, err)
+			continue
+		}
+		for _, ticker := range grupo {
+			item := byTicker[ticker]
+			filtrados := provento.FiltrarCotas(brutos, item.ISIN)
+			var linhas []provento.Linha
+			for _, bruto := range filtrados {
+				linha, ok := provento.Normalizar(ticker, bruto, hoje)
+				if !ok {
+					continue
+				}
+				linhas = append(linhas, linha)
+			}
+			for _, linha := range provento.Dedup(linhas) {
+				gravar = append(gravar, store.DividendoIn{
+					AtivoID: item.ID, DataPagamento: linha.DataPagamento, Valor: linha.Valor,
+					DataCom: linha.DataCom, TipoProvento: linha.TipoProvento, Status: linha.Status,
+				})
+			}
+		}
+	}
+	if err := o.Store.UpsertDividendosFII(ctx, gravar); err != nil {
+		log.Printf("fonte=b3_proventos_fii status=erro %v", err)
+	}
+}
+
+func (o Options) proventosTesouro(ctx context.Context) {
+	if o.TesouroCupom == nil || o.Store == nil {
+		return
+	}
+	body, err := o.TesouroCupom.Baixar(ctx)
+	if err != nil {
+		log.Printf("fonte=tesouro_cupom status=erro %v", err)
+		return
+	}
+	cupons, err := tesouro.ParseCupons(bytes.NewReader(body))
+	if err != nil {
+		log.Printf("fonte=tesouro_cupom status=erro %v", err)
+		return
+	}
+	catalogo, err := o.Store.CatalogoTesouro(ctx)
+	if err != nil {
+		log.Printf("fonte=tesouro_cupom status=erro %v", err)
+		return
+	}
+	ids := map[string]int{}
+	for _, item := range catalogo {
+		ids[item.Descricao] = item.ID
+	}
+	hoje := o.hoje()
+	var gravar []store.DividendoIn
+	vistos := map[string]struct{}{}
+	for _, cupom := range cupons {
+		id, ok := tesouro.CasarCatalogo(cupom, ids)
+		if !ok {
+			continue
+		}
+		chave := provento.ChaveUnica(id, cupom.DataResgate, "Cupom")
+		if _, dup := vistos[chave]; dup {
+			continue
+		}
+		vistos[chave] = struct{}{}
+		gravar = append(gravar, store.DividendoIn{
+			AtivoID:       id,
+			DataPagamento: cupom.DataResgate,
+			Valor:         cupom.ValorPagamento,
+			TipoProvento:  "Cupom",
+			Status:        provento.Status(cupom.DataResgate, hoje),
+		})
+	}
+	if err := o.Store.UpsertDividendosTesouro(ctx, gravar); err != nil {
+		log.Printf("fonte=tesouro_cupom status=erro %v", err)
+	}
+}
+
 func recuar(err error) bool {
 	if err == nil {
 		return false
@@ -851,6 +1022,79 @@ type realAnual struct {
 	HTTP    *httpx.Client
 	Base    string
 	Timeout time.Duration
+}
+
+type realProventoAcao struct {
+	HTTP *httpx.Client
+	Base string
+}
+
+func (p realProventoAcao) FetchCompany(ctx context.Context, issuingCompany string) ([]byte, error) {
+	rawURL, err := provento.CompanyURL(p.Base, issuingCompany)
+	if err != nil {
+		return nil, err
+	}
+	res, err := p.HTTP.Get(ctx, httpx.Request{
+		URL:      rawURL,
+		Fonte:    "b3_proventos_acoes",
+		Chave:    issuingCompany,
+		MaxBytes: 4 << 20,
+		Cache:    true,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res.Body, nil
+}
+
+type realProventoFII struct {
+	HTTP *httpx.Client
+	Base string
+}
+
+func (p realProventoFII) FetchFund(ctx context.Context, identifierFund string) ([]byte, error) {
+	rawURL, err := provento.FundURL(p.Base, identifierFund)
+	if err != nil {
+		return nil, err
+	}
+	res, err := p.HTTP.Get(ctx, httpx.Request{
+		URL:      rawURL,
+		Fonte:    "b3_proventos_fii",
+		Chave:    identifierFund,
+		MaxBytes: 4 << 20,
+		Cache:    true,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res.Body, nil
+}
+
+type realTesouroCupom struct {
+	HTTP *httpx.Client
+	URL  string
+}
+
+func (t realTesouroCupom) Baixar(ctx context.Context) ([]byte, error) {
+	meta, err := t.HTTP.Get(ctx, httpx.Request{URL: t.URL, MaxBytes: 2 << 20, Cache: false})
+	if err != nil {
+		return nil, err
+	}
+	res, err := tesouro.SelecionarCupom(meta.Body)
+	if err != nil {
+		return nil, err
+	}
+	arq, err := t.HTTP.Get(ctx, httpx.Request{
+		URL:      res.URL,
+		Fonte:    "tesouro_cupom",
+		Chave:    "cupom.csv",
+		MaxBytes: 20 << 20,
+		Cache:    true,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return arq.Body, nil
 }
 
 func (a realAnual) Abrir(ctx context.Context, ano int) (io.ReadCloser, error) {

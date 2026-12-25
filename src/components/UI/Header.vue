@@ -131,9 +131,10 @@ async function clearUser() {
 .logo-link {
   text-decoration: none;
   color: var(--text-main);
-  font-size: 1.5rem;
-  font-weight: 800;
-  letter-spacing: -0.5px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: -0.4px;
   transition: opacity 0.3s;
 }
 
@@ -154,8 +155,9 @@ async function clearUser() {
   color: #f8fafc;
   padding: 8px 20px;
   border-radius: 10px;
-  font-size: 0.9rem;
+  font-size: 14px;
   font-weight: 600;
+  line-height: 20px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -176,8 +178,9 @@ async function clearUser() {
   color: #fff;
   padding: 8px 20px;
   border-radius: 10px;
-  font-size: 0.9rem;
+  font-size: 14px;
   font-weight: 600;
+  line-height: 20px;
   cursor: pointer;
   transition: filter 0.3s ease, transform 0.3s ease;
 }
@@ -216,8 +219,9 @@ async function clearUser() {
   color: #f8fafc;
   padding: 8px 20px;
   border-radius: 10px;
-  font-size: 0.9rem;
+  font-size: 14px;
   font-weight: 600;
+  line-height: 20px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -262,8 +266,9 @@ async function clearUser() {
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
   transition: background 0.3s ease;
 }
 
@@ -297,7 +302,8 @@ async function clearUser() {
   }
 
   .logo-link {
-    font-size: 1.15rem;
+    font-size: 16px;
+    line-height: 24px;
     gap: 0.45rem;
   }
 
@@ -308,7 +314,8 @@ async function clearUser() {
 
   .profile-button {
     padding: 6px 12px;
-    font-size: 0.8rem;
+    font-size: 14px;
+    line-height: 20px;
   }
 
   .dropdown-menu {
@@ -319,7 +326,8 @@ async function clearUser() {
   .btn-register,
   .btn-logout {
     padding: 6px 14px;
-    font-size: 0.8rem;
+    font-size: 14px;
+    line-height: 20px;
   }
 
   .actions {

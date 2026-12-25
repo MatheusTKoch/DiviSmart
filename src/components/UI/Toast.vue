@@ -82,8 +82,9 @@ defineProps({
 
 .toast-content {
   color: #f1f5f9;
-  font-size: 0.9rem;
+  font-size: 14px;
   font-weight: 500;
+  line-height: 20px;
 }
 
 .toast-success {

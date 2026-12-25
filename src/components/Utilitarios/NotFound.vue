@@ -25,19 +25,25 @@ function voltarInicio() {
 
 <style scoped>
 div.titulo {
-  font-size: 2rem;
+  font-size: 36px;
   font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
   margin-bottom: 0.4rem;
 }
 
 div.subtitulo {
-  font-size: 1.1rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: #94a3b8;
   margin-bottom: 0.75rem;
 }
 
 div.mensagem {
-  font-size: 1rem;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
   color: #cbd5e1;
 }
 </style>

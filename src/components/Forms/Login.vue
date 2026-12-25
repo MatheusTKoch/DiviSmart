@@ -173,12 +173,17 @@ async function login() {
 }
 
 .card-header .titulo {
-  font-size: 1.6rem;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
   margin-bottom: 6px;
 }
 
 .card-header .subtitulo {
-  font-size: 0.9rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   margin-bottom: 1.5rem;
 }
 
@@ -186,7 +191,8 @@ async function login() {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.85rem;
+  font-size: 14px;
+  line-height: 20px;
   width: 100%;
   gap: 0.75rem;
 }
@@ -238,7 +244,9 @@ async function login() {
 
 .footer-text {
   margin-top: 1.25rem;
-  font-size: 0.9rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: var(--text-muted);
   text-align: center;
 }

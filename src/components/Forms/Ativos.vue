@@ -2,6 +2,7 @@
 import api from "../../api/main";
 import Toast from "../UI/Toast.vue";
 import Spinner from "../UI/Spinner.vue";
+import NumberTicker from "../UI/NumberTicker.vue";
 import { ref, onMounted, computed } from "vue";
 import { useRouter, useRoute } from "vue-router";
 
@@ -286,7 +287,7 @@ const voltar = () => router.push("/menu/carteira");
         <div class="resumo-item">
           <span class="label">Total Investido</span>
           <span class="valor highlight">
-            {{ formatCurrency(dadosCarteira.valores) }}
+            <NumberTicker :value="dadosCarteira.valores" />
           </span>
         </div>
         <div class="divider"></div>
@@ -595,14 +596,19 @@ const voltar = () => router.push("/menu/carteira");
 }
 
 .resumo-item .label {
-  font-size: 0.7rem;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: 0.4px;
   color: #64748b;
   text-transform: uppercase;
 }
 
 .resumo-item .valor {
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
 }
 
 .valor.highlight {
@@ -620,18 +626,22 @@ const voltar = () => router.push("/menu/carteira");
 }
 
 .page-title {
-  font-size: 1.75rem;
-  font-weight: 300;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 40px;
+  letter-spacing: -0.9px;
 }
 
 .page-title span {
-  font-weight: 700;
+  font-weight: 800;
   color: #3b82f6;
 }
 
 .page-subtitle {
   color: #94a3b8;
-  font-size: 0.95rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
 }
 
 .assets-grid {
@@ -655,14 +665,18 @@ const voltar = () => router.push("/menu/carteira");
 
 .section-heading h2 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   color: #e2e8f0;
 }
 
 .section-heading > span,
 .list-heading > span {
   color: #94a3b8;
-  font-size: 0.8rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
 }
 
 .asset-lists {
@@ -689,7 +703,9 @@ const voltar = () => router.push("/menu/carteira");
 
 .list-heading h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   color: #e2e8f0;
 }
 
@@ -726,7 +742,9 @@ const voltar = () => router.push("/menu/carteira");
 .asset-row strong {
   overflow: hidden;
   color: #f8fafc;
-  font-size: 0.9rem;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -734,7 +752,9 @@ const voltar = () => router.push("/menu/carteira");
 .asset-row span {
   overflow: hidden;
   color: #94a3b8;
-  font-size: 0.75rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -748,7 +768,9 @@ const voltar = () => router.push("/menu/carteira");
   margin: 0;
   padding: 1.25rem;
   color: #64748b;
-  font-size: 0.85rem;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
 }
 
 .asset-section {
@@ -765,8 +787,9 @@ const voltar = () => router.push("/menu/carteira");
 }
 
 .section-info h2 {
-  font-size: 1.1rem;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   color: #cbd5e1;
 }
 
@@ -815,8 +838,9 @@ const voltar = () => router.push("/menu/carteira");
 }
 
 label {
-  font-size: 0.75rem;
+  font-size: 14px;
   font-weight: 500;
+  line-height: 20px;
   color: #94a3b8;
 }
 
@@ -829,7 +853,9 @@ select {
   padding: 10px 12px;
   border-radius: 10px;
   color: #fff;
-  font-size: 0.9rem;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
 }
 
 input:focus,

@@ -17,6 +17,7 @@ export interface ReportData {
   chartInstance?: ECharts | null;
   dividendosAcoes?: DividendReportItem[];
   dividendosFii?: DividendReportItem[];
+  dividendosTesouro?: DividendReportItem[];
 }
 
 export function generateClientPdf(data: ReportData): string {
@@ -28,10 +29,12 @@ export function generateClientPdf(data: ReportData): string {
 
   const acoes = data.dividendosAcoes || [];
   const fiis = data.dividendosFii || [];
-  const itens = [...acoes, ...fiis];
+  const tesouro = data.dividendosTesouro || [];
+  const itens = [...acoes, ...fiis, ...tesouro];
   const totalAcoes = totalValue(acoes);
   const totalFiis = totalValue(fiis);
-  const totalGeral = totalAcoes + totalFiis;
+  const totalTesouro = totalValue(tesouro);
+  const totalGeral = totalAcoes + totalFiis + totalTesouro;
 
   drawHeader(doc, data);
 

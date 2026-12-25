@@ -188,9 +188,10 @@ function openDemo() {
 }
 
 .main-title {
-  font-size: clamp(1.8rem, 4vw, 2.8rem);
-  line-height: 1.2;
-  font-weight: 700;
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 800;
+  letter-spacing: -0.9px;
   margin-bottom: 0.8rem;
   color: var(--text-main);
 }
@@ -203,10 +204,11 @@ function openDemo() {
 }
 
 .description {
-  font-size: clamp(0.9rem, 1.5vw, 1.05rem);
+  font-size: 16px;
+  font-weight: 400;
   color: var(--text-muted);
   margin-bottom: 1.5rem;
-  line-height: 1.55;
+  line-height: 24px;
   max-width: 480px;
 }
 
@@ -294,8 +296,9 @@ function openDemo() {
 }
 
 .module-card h2 {
-  font-size: 1.15rem;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   margin: 0 0 0.45rem;
   color: var(--text-main);
 }
@@ -303,8 +306,9 @@ function openDemo() {
 .module-card p {
   margin: 0;
   color: var(--text-muted);
-  line-height: 1.5;
-  font-size: 0.95rem;
+  line-height: 24px;
+  font-size: 16px;
+  font-weight: 400;
 }
 
 .final-band {
@@ -329,8 +333,9 @@ function openDemo() {
 .final-cta p {
   margin: 0;
   color: var(--text-soft);
-  font-size: 1.05rem;
-  line-height: 1.5;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
   max-width: 36rem;
 }
 
@@ -356,7 +361,9 @@ function openDemo() {
   }
 
   .main-title {
-    font-size: 1.7rem;
+    font-size: 36px;
+    line-height: 40px;
+    letter-spacing: -0.9px;
   }
 
   .actions,

@@ -8,7 +8,9 @@ Respostas de texto puro usam `text/html`. Objetos usam `application/json`.
 
 Quirks mantidos de propósito:
 
-- Várias rotas aceitam `cID` sem verificar se a carteira é do usuário. `POST /relatorios_load` e `POST /carteira_delete` verificam.
+- Várias rotas aceitam `cID` sem verificar se a carteira é do usuário. `POST /relatorios_load`, `POST /carteira_delete`, `POST /dividendos_load`, `POST /chart_dividendos` e `POST /dividendos_agenda` verificam `carteiras.userid` e `deletedat IS NULL`. Sem posse, as leituras de dividendos não devolvem dados de outra carteira.
+- `POST /dividendos_load` mantém as chaves `DataPagamento`, `ValorPagamento`, `Quantidade`, `Ticker` e `Descricao`, e passa a devolver também `DataCom`, `TipoProvento` e `Status`. A resposta inclui o array `tesouro` além de `acao` e `fii`. O array `tesouro` traz só cupons pagos.
+- `POST /dividendos_agenda` devolve uma lista com `tipoAtivo`, `ticker`, `nome`, `dataPagamento`, `dataCom`, `tipoProvento`, `status`, `valorPorCota`, `quantidade` e `valorTotal`. O filtro de período usa a data de pagamento. `POST /chart_dividendos` soma ações, FIIs e cupons pagos do Tesouro.
 - `POST /carteira_delete` não altera `ativos_tesouro`.
 - `POST /reset-password` compara o token com todos os hashes bcrypt ainda válidos.
 - `POST /carteira_load` devolve `CarteiraID` e `Nome` além das colunas em minúsculas.
