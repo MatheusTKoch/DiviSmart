@@ -6,6 +6,9 @@ import (
 	"io"
 	"log"
 	"strings"
+	"unicode/utf8"
+
+	"golang.org/x/text/encoding/charmap"
 )
 
 // Instrumento é uma linha do cadastro consolidado.
@@ -22,7 +25,7 @@ func ParseInstrumentos(r io.Reader) ([]Instrumento, error) {
 		return nil, err
 	}
 	raw = bytes.TrimPrefix(raw, []byte{0xEF, 0xBB, 0xBF})
-	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	text := strings.ReplaceAll(decodeInstrumentos(raw), "\r\n", "\n")
 	text = strings.ReplaceAll(text, "\r", "\n")
 	lines := strings.Split(text, "\n")
 	start := -1
@@ -84,6 +87,18 @@ func cell(row []string, i int) string {
 		return ""
 	}
 	return row[i]
+}
+
+// decodeInstrumentos lê o CSV da B3 em Latin-1 quando o arquivo não é UTF-8.
+func decodeInstrumentos(raw []byte) string {
+	if utf8.Valid(raw) {
+		return string(raw)
+	}
+	s, err := charmap.ISO8859_1.NewDecoder().String(string(raw))
+	if err != nil {
+		return string(raw)
+	}
+	return s
 }
 
 // MapaISIN fica com um ticker por ISIN. Vários tickers: só entra o único

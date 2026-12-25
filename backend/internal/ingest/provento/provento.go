@@ -92,15 +92,18 @@ func IssuingCompany(ticker string) string {
 	return ticker[:4]
 }
 
-// IdentifierFund tira o 11 final do ticker de FII (HGLG11 -> HGLG).
+// IdentifierFund é a raiz de 4 letras do ticker de FII (HGLG11 e MXRF12 -> MXRF/HGLG).
 func IdentifierFund(ticker string) string {
-	ticker = strings.ToUpper(strings.TrimSpace(ticker))
-	return strings.TrimSuffix(ticker, "11")
+	return IssuingCompany(ticker)
 }
 
 // ParseCompany lê GetListedSupplementCompany. A B3 devolve um array com a companhia.
+// Corpo vazio significa companhia sem suplemento, não JSON inválido.
 func ParseCompany(body []byte) ([]Bruto, error) {
 	body = unwrapJSON(body)
+	if len(body) == 0 {
+		return nil, nil
+	}
 	var list []supplement
 	if err := json.Unmarshal(body, &list); err == nil {
 		return flatten(list), nil
@@ -112,9 +115,12 @@ func ParseCompany(body []byte) ([]Bruto, error) {
 	return flatten([]supplement{one}), nil
 }
 
-// ParseFund lê GetListedSupplementFunds.
+// ParseFund lê GetListedSupplementFunds. Corpo vazio significa fundo sem suplemento.
 func ParseFund(body []byte) ([]Bruto, error) {
 	body = unwrapJSON(body)
+	if len(body) == 0 {
+		return nil, nil
+	}
 	var one supplement
 	if err := json.Unmarshal(body, &one); err != nil {
 		return nil, err
@@ -124,10 +130,13 @@ func ParseFund(body []byte) ([]Bruto, error) {
 
 func unwrapJSON(body []byte) []byte {
 	trim := strings.TrimSpace(string(body))
+	if trim == "" {
+		return nil
+	}
 	if len(trim) >= 2 && trim[0] == '"' {
 		var inner string
 		if err := json.Unmarshal([]byte(trim), &inner); err == nil {
-			return []byte(inner)
+			return []byte(strings.TrimSpace(inner))
 		}
 	}
 	return []byte(trim)

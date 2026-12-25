@@ -62,8 +62,14 @@ func TestParseRoundStatusUniquenessPETR(t *testing.T) {
 	if TipoProvento("  BONIFICACAO ") != "BONIFICACAO" {
 		t.Fatal(TipoProvento("  BONIFICACAO "))
 	}
-	if IssuingCompany("PETR4") != "PETR" || IdentifierFund("HGLG11") != "HGLG" {
+	if IssuingCompany("PETR4") != "PETR" || IdentifierFund("HGLG11") != "HGLG" || IdentifierFund("MXRF12") != "MXRF" {
 		t.Fatal("raiz")
+	}
+	if brutos, err := ParseCompany(nil); err != nil || len(brutos) != 0 {
+		t.Fatalf("company vazio %v %v", brutos, err)
+	}
+	if brutos, err := ParseFund([]byte("  ")); err != nil || len(brutos) != 0 {
+		t.Fatalf("fund vazio %v %v", brutos, err)
 	}
 }
 

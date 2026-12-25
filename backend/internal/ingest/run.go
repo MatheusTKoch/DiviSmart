@@ -816,7 +816,7 @@ func (o Options) proventosFIIs(ctx context.Context) {
 		for _, ticker := range grupo {
 			item := byTicker[ticker]
 			filtrados := provento.FiltrarCotas(brutos, item.ISIN)
-			if len(filtrados) == 0 && item.ISIN != "" {
+			if len(filtrados) == 0 && item.ISIN != "" && strings.HasSuffix(ticker, "11") {
 				if alt := provento.FiltrarCotas(brutos, ""); len(alt) > 0 {
 					fallbacks++
 					filtrados = alt
