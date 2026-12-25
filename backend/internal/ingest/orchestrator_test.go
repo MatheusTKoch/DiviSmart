@@ -1,6 +1,7 @@
 package ingest
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -54,6 +55,28 @@ func TestOrquestradorCursorNaoChamaProvedor(t *testing.T) {
 	}
 	if len(pregao.calls) != 0 || len(st.pregoes) != 0 {
 		t.Fatalf("calls %v pregoes %v", pregao.calls, st.pregoes)
+	}
+}
+
+func TestInstrumentosRecuaAlemDeDezDias(t *testing.T) {
+	dir := t.TempDir()
+	st := novoMem()
+	src := &janelaInstrumentos{ok: dia(2026, 11, 12), body: []byte("TckrSymb;CrpnNm;ISIN\nPETR4;PETROBRAS;BRPETRACNPR6\n")}
+	opt := Options{StateDir: dir, Store: st, Instruments: src}
+	opt.instrumentos(context.Background(), dia(2026, 12, 23))
+	if len(src.calls) <= 10 {
+		t.Fatalf("janela curta demais: %d chamadas", len(src.calls))
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "cache", "b3_instruments", "last.csv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(got, []byte("PETR4")) {
+		t.Fatalf("last.csv %q", got)
+	}
+	cur, ok := st.state["b3_instruments"]
+	if !ok || cur.Cursor == nil || !sameDay(*cur.Cursor, dia(2026, 11, 12)) {
+		t.Fatalf("state %+v ok=%v", cur, ok)
 	}
 }
 
@@ -142,6 +165,25 @@ func TestProventosFalhaNaoApagaDividendos(t *testing.T) {
 	}
 	if len(st.divAcoes) != 1 || st.divAcoes[0].Valor != "1.21" {
 		t.Fatalf("dividendos %+v", st.divAcoes)
+	}
+}
+
+func TestProventosFIIIsinDivergenteNaoZeraCotas(t *testing.T) {
+	trade, cot := fixtures(t)
+	st := novoMem()
+	st.fiis = []store.CatalogoAtivo{{ID: 7, Ticker: "HGLG11", ISIN: "BRHGLGCTF000"}}
+	body, err := os.ReadFile("provento/testdata/hglg.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	opt := opcoesBase(&scriptPregao{trade: trade, cot: cot}, st)
+	opt.Now = func() time.Time { return time.Date(2026, 12, 25, 15, 0, 0, 0, time.UTC) }
+	opt.ProventoFII = corpoProvento{body: body}
+	if err := Execute(context.Background(), opt); err != nil {
+		t.Fatal(err)
+	}
+	if len(st.divFIIs) != 2 {
+		t.Fatalf("dividendos fii %d", len(st.divFIIs))
 	}
 }
 
@@ -245,6 +287,20 @@ type corpoInstrumentos struct{ body []byte }
 
 func (c corpoInstrumentos) Fetch(context.Context, time.Time) ([]byte, error) {
 	return c.body, nil
+}
+
+type janelaInstrumentos struct {
+	ok    time.Time
+	body  []byte
+	calls []time.Time
+}
+
+func (j *janelaInstrumentos) Fetch(_ context.Context, day time.Time) ([]byte, error) {
+	j.calls = append(j.calls, day)
+	if sameDay(day, j.ok) {
+		return j.body, nil
+	}
+	return nil, &httpx.StatusError{Code: 400}
 }
 
 type erroStatus struct{ code int }
@@ -387,6 +443,10 @@ func (erroProvento) Baixar(context.Context) ([]byte, error) {
 type corpoProvento struct{ body []byte }
 
 func (c corpoProvento) FetchCompany(context.Context, string) ([]byte, error) {
+	return c.body, nil
+}
+
+func (c corpoProvento) FetchFund(context.Context, string) ([]byte, error) {
 	return c.body, nil
 }
 

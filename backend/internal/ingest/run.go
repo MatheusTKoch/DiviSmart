@@ -29,6 +29,10 @@ import (
 
 const advisoryLock = int64(87421031)
 
+// A B3 passou a responder 400 no CSV InstrumentsConsolidated depois de 2026-11-12.
+// A janela precisa alcançar o último arquivo ainda publicado.
+const instrumentosJanela = 90
+
 // Options liga o orquestrador aos provedores. Testes trocam os provedores.
 type Options struct {
 	Mode            string
@@ -272,10 +276,14 @@ func (o Options) instrumentos(ctx context.Context, start time.Time) {
 	if o.Instruments == nil || start.IsZero() {
 		return
 	}
-	for i := 0; i < 10; i++ {
+	var ultimo error
+	recuos := 0
+	for i := 0; i < instrumentosJanela; i++ {
 		day := start.AddDate(0, 0, -i)
 		body, err := o.Instruments.Fetch(ctx, day)
 		if recuar(err) {
+			recuos++
+			ultimo = err
 			continue
 		}
 		if err != nil {
@@ -296,9 +304,14 @@ func (o Options) instrumentos(ctx context.Context, start time.Time) {
 		if err := o.Store.SetState(ctx, "b3_instruments", &day, ""); err != nil {
 			log.Printf("fonte=b3_instruments status=erro %v", err)
 		}
+		log.Printf("fonte=b3_instruments status=ok data=%s instrumentos=%d recuos=%d", day.Format("2006-01-02"), len(items), recuos)
 		return
 	}
-	log.Printf("fonte=b3_instruments status=erro janela esgotada")
+	if ultimo != nil {
+		log.Printf("fonte=b3_instruments status=erro janela esgotada dias=%d recuos=%d ultimo=%v", instrumentosJanela, recuos, ultimo)
+		return
+	}
+	log.Printf("fonte=b3_instruments status=erro janela esgotada dias=%d", instrumentosJanela)
 }
 
 func (o Options) tesouro(ctx context.Context) error {
@@ -681,6 +694,7 @@ func (o Options) saveLast(body []byte) {
 
 func (o Options) proventosAcoes(ctx context.Context) {
 	if o.ProventoAcao == nil || o.Store == nil {
+		log.Printf("fonte=b3_proventos_acoes status=erro provedor ausente")
 		return
 	}
 	catalogo, err := o.Store.CatalogoAcoes(ctx)
@@ -689,37 +703,52 @@ func (o Options) proventosAcoes(ctx context.Context) {
 		return
 	}
 	if len(catalogo) == 0 {
+		log.Printf("fonte=b3_proventos_acoes status=vazio motivo=catalogo vazio ativos=0 gravados=0")
 		return
 	}
 	hoje := o.hoje()
 	byTicker := map[string]store.CatalogoAtivo{}
 	var tickers []string
 	for _, item := range catalogo {
+		item.ISIN = strings.ToUpper(strings.TrimSpace(item.ISIN))
 		byTicker[item.Ticker] = item
 		tickers = append(tickers, item.Ticker)
 	}
 	raizes := provento.RootTickers(tickers)
 	var gravar []store.DividendoIn
+	var consultas, erros, brutosN, filtradosN, normalizadosN, fallbacks int
 	for raiz, grupo := range raizes {
+		consultas++
 		body, err := o.ProventoAcao.FetchCompany(ctx, raiz)
 		if err != nil {
+			erros++
 			log.Printf("fonte=b3_proventos_acoes status=erro %s %v", raiz, err)
 			continue
 		}
 		brutos, err := provento.ParseCompany(body)
 		if err != nil {
+			erros++
 			log.Printf("fonte=b3_proventos_acoes status=erro %s %v", raiz, err)
 			continue
 		}
+		brutosN += len(brutos)
 		for _, ticker := range grupo {
 			item := byTicker[ticker]
 			filtrados := provento.FiltrarAcao(brutos, ticker, item.ISIN, len(grupo))
+			if len(filtrados) == 0 && item.ISIN != "" {
+				if alt := provento.FiltrarAcao(brutos, ticker, "", len(grupo)); len(alt) > 0 {
+					fallbacks++
+					filtrados = alt
+				}
+			}
+			filtradosN += len(filtrados)
 			var linhas []provento.Linha
 			for _, bruto := range filtrados {
 				linha, ok := provento.Normalizar(ticker, bruto, hoje)
 				if !ok {
 					continue
 				}
+				normalizadosN++
 				linhas = append(linhas, linha)
 			}
 			for _, linha := range provento.Dedup(linhas) {
@@ -732,11 +761,21 @@ func (o Options) proventosAcoes(ctx context.Context) {
 	}
 	if err := o.Store.UpsertDividendosAcoes(ctx, gravar); err != nil {
 		log.Printf("fonte=b3_proventos_acoes status=erro %v", err)
+		return
 	}
+	if len(gravar) == 0 {
+		log.Printf("fonte=b3_proventos_acoes status=vazio motivo=%s ativos=%d consultas=%d erros=%d brutos=%d filtrados=%d normalizados=%d fallback_isin=%d gravados=0",
+			motivoProventoVazio(erros, consultas, brutosN, filtradosN, normalizadosN),
+			len(catalogo), consultas, erros, brutosN, filtradosN, normalizadosN, fallbacks)
+		return
+	}
+	log.Printf("fonte=b3_proventos_acoes status=ok ativos=%d consultas=%d erros=%d brutos=%d filtrados=%d normalizados=%d fallback_isin=%d gravados=%d",
+		len(catalogo), consultas, erros, brutosN, filtradosN, normalizadosN, fallbacks, len(gravar))
 }
 
 func (o Options) proventosFIIs(ctx context.Context) {
 	if o.ProventoFII == nil || o.Store == nil {
+		log.Printf("fonte=b3_proventos_fii status=erro provedor ausente")
 		return
 	}
 	catalogo, err := o.Store.CatalogoFIIs(ctx)
@@ -745,37 +784,52 @@ func (o Options) proventosFIIs(ctx context.Context) {
 		return
 	}
 	if len(catalogo) == 0 {
+		log.Printf("fonte=b3_proventos_fii status=vazio motivo=catalogo vazio ativos=0 gravados=0")
 		return
 	}
 	hoje := o.hoje()
 	byTicker := map[string]store.CatalogoAtivo{}
 	var tickers []string
 	for _, item := range catalogo {
+		item.ISIN = strings.ToUpper(strings.TrimSpace(item.ISIN))
 		byTicker[item.Ticker] = item
 		tickers = append(tickers, item.Ticker)
 	}
 	fundos := provento.FundTickers(tickers)
 	var gravar []store.DividendoIn
+	var consultas, erros, brutosN, filtradosN, normalizadosN, fallbacks int
 	for ident, grupo := range fundos {
+		consultas++
 		body, err := o.ProventoFII.FetchFund(ctx, ident)
 		if err != nil {
+			erros++
 			log.Printf("fonte=b3_proventos_fii status=erro %s %v", ident, err)
 			continue
 		}
 		brutos, err := provento.ParseFund(body)
 		if err != nil {
+			erros++
 			log.Printf("fonte=b3_proventos_fii status=erro %s %v", ident, err)
 			continue
 		}
+		brutosN += len(brutos)
 		for _, ticker := range grupo {
 			item := byTicker[ticker]
 			filtrados := provento.FiltrarCotas(brutos, item.ISIN)
+			if len(filtrados) == 0 && item.ISIN != "" {
+				if alt := provento.FiltrarCotas(brutos, ""); len(alt) > 0 {
+					fallbacks++
+					filtrados = alt
+				}
+			}
+			filtradosN += len(filtrados)
 			var linhas []provento.Linha
 			for _, bruto := range filtrados {
 				linha, ok := provento.Normalizar(ticker, bruto, hoje)
 				if !ok {
 					continue
 				}
+				normalizadosN++
 				linhas = append(linhas, linha)
 			}
 			for _, linha := range provento.Dedup(linhas) {
@@ -788,11 +842,21 @@ func (o Options) proventosFIIs(ctx context.Context) {
 	}
 	if err := o.Store.UpsertDividendosFII(ctx, gravar); err != nil {
 		log.Printf("fonte=b3_proventos_fii status=erro %v", err)
+		return
 	}
+	if len(gravar) == 0 {
+		log.Printf("fonte=b3_proventos_fii status=vazio motivo=%s ativos=%d consultas=%d erros=%d brutos=%d filtrados=%d normalizados=%d fallback_isin=%d gravados=0",
+			motivoProventoVazio(erros, consultas, brutosN, filtradosN, normalizadosN),
+			len(catalogo), consultas, erros, brutosN, filtradosN, normalizadosN, fallbacks)
+		return
+	}
+	log.Printf("fonte=b3_proventos_fii status=ok ativos=%d consultas=%d erros=%d brutos=%d filtrados=%d normalizados=%d fallback_isin=%d gravados=%d",
+		len(catalogo), consultas, erros, brutosN, filtradosN, normalizadosN, fallbacks, len(gravar))
 }
 
 func (o Options) proventosTesouro(ctx context.Context) {
 	if o.TesouroCupom == nil || o.Store == nil {
+		log.Printf("fonte=tesouro_cupom status=erro provedor ausente")
 		return
 	}
 	body, err := o.TesouroCupom.Baixar(ctx)
@@ -810,18 +874,24 @@ func (o Options) proventosTesouro(ctx context.Context) {
 		log.Printf("fonte=tesouro_cupom status=erro %v", err)
 		return
 	}
+	if len(catalogo) == 0 {
+		log.Printf("fonte=tesouro_cupom status=vazio motivo=catalogo vazio cupons=%d catalogo=0 gravados=0", len(cupons))
+		return
+	}
 	ids := map[string]int{}
 	for _, item := range catalogo {
-		ids[item.Descricao] = item.ID
+		ids[strings.TrimSpace(item.Descricao)] = item.ID
 	}
 	hoje := o.hoje()
 	var gravar []store.DividendoIn
 	vistos := map[string]struct{}{}
+	casados := 0
 	for _, cupom := range cupons {
 		id, ok := tesouro.CasarCatalogo(cupom, ids)
 		if !ok {
 			continue
 		}
+		casados++
 		chave := provento.ChaveUnica(id, cupom.DataResgate, "Cupom")
 		if _, dup := vistos[chave]; dup {
 			continue
@@ -837,6 +907,35 @@ func (o Options) proventosTesouro(ctx context.Context) {
 	}
 	if err := o.Store.UpsertDividendosTesouro(ctx, gravar); err != nil {
 		log.Printf("fonte=tesouro_cupom status=erro %v", err)
+		return
+	}
+	if len(gravar) == 0 {
+		motivo := "nenhum cupom casou com o catalogo"
+		if len(cupons) == 0 {
+			motivo = "csv sem cupons validos"
+		}
+		log.Printf("fonte=tesouro_cupom status=vazio motivo=%s cupons=%d catalogo=%d casados=%d gravados=0",
+			motivo, len(cupons), len(catalogo), casados)
+		return
+	}
+	log.Printf("fonte=tesouro_cupom status=ok cupons=%d catalogo=%d casados=%d gravados=%d",
+		len(cupons), len(catalogo), casados, len(gravar))
+}
+
+func motivoProventoVazio(erros, consultas, brutos, filtrados, normalizados int) string {
+	switch {
+	case consultas == 0:
+		return "nenhuma consulta montada a partir do catalogo"
+	case erros == consultas:
+		return "todas as consultas falharam"
+	case brutos == 0:
+		return "respostas sem cashDividends"
+	case filtrados == 0:
+		return "isin ou classe descartou todos os registros"
+	case normalizados == 0:
+		return "datas ou valores invalidos"
+	default:
+		return "nada restou apos deduplicar"
 	}
 }
 
