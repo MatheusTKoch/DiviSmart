@@ -64,6 +64,10 @@ async function verifyUser() {
 function openDemo() {
   router.push("/demo");
 }
+
+function openRegister() {
+  router.push("/register");
+}
 </script>
 
 <template>
@@ -90,7 +94,13 @@ function openDemo() {
             <button class="btn-secondary" type="button" @click="openDemo">
               Ver Demonstração
             </button>
+            <button class="btn-register" type="button" @click="openRegister">
+              Registrar
+            </button>
           </div>
+          <p class="description account-note">
+            Faça sua Conta Gratuita. Não é necessário informar cartão.
+          </p>
         </Motion>
 
         <div class="hero-visual">
@@ -234,6 +244,26 @@ function openDemo() {
   border-color: rgba(255, 255, 255, 0.16);
 }
 
+.btn-register {
+  background: var(--gradient-accent);
+  border: none;
+  color: #fff;
+  padding: 0.9rem 1.8rem;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.3s ease;
+}
+
+.btn-register:hover {
+  filter: brightness(1.08);
+}
+
+.account-note {
+  margin-top: 0.9rem;
+  margin-bottom: 0;
+}
+
 .hero-visual {
   display: flex;
   justify-content: center;
@@ -367,7 +397,8 @@ function openDemo() {
   }
 
   .actions,
-  .btn-secondary {
+  .btn-secondary,
+  .btn-register {
     width: 100%;
   }
 

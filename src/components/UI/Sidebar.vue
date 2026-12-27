@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from "vue-router";
 import api from "../../api/main";
+import { APP_VERSION } from "../../version";
 
 defineProps({
   isDemo: {
@@ -189,7 +190,7 @@ async function goToAccount() {
           </button>
         </p>
         <div class="footer-meta">
-          <span class="version">V 2.0.0</span>
+          <RouterLink class="version" to="/changelog">V {{ APP_VERSION }}</RouterLink>
           <div class="brand-lockup sidebar-brand">
             <img :src="logoUrl" alt="" class="brand-mark brand-mark--sm" width="20" height="20" />
             <span class="brand">DiviSmart</span>
@@ -317,6 +318,11 @@ li.active .nav-icon {
   font-weight: 400;
   line-height: 16px;
   color: #64748b;
+  text-decoration: none;
+}
+
+.version:hover {
+  color: var(--text-main);
 }
 
 .sidebar-brand {

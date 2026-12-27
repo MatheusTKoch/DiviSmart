@@ -6,6 +6,7 @@
       </div>
 
       <div class="footer-right">
+        <RouterLink to="/changelog" class="footer-link">Changelog</RouterLink>
         <a
           href="https://github.com/MatheusTKoch"
           target="_blank"
@@ -57,6 +58,13 @@
   line-height: 16px;
 }
 
+.footer-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.footer-link,
 .github-link {
   display: flex;
   align-items: center;
@@ -68,8 +76,12 @@
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
 }
 
+.footer-link:hover,
 .github-link:hover {
   color: #f8fafc;
   background: rgba(255, 255, 255, 0.05);
@@ -92,6 +104,10 @@
 
   .footer-left p {
     margin: 0;
+  }
+
+  .footer-right {
+    justify-content: center;
   }
 }
 </style>

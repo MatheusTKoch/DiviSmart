@@ -18,6 +18,7 @@ import RelatoriosView from "./components/Utilitarios/Relatorios.vue";
 import AcompanhamentoView from "./components/Utilitarios/Acompanhamento.vue";
 import AnaliseAtivosView from "./components/Utilitarios/AnaliseAtivos.vue";
 import DemoLoginView from "./components/Utilitarios/DemoLogin.vue";
+import ChangelogView from "./components/Utilitarios/Changelog.vue";
 
 const routes = [
   { path: "/", name: "home", component: HomeView },
@@ -26,6 +27,7 @@ const routes = [
   { path: "/register", name: "register", component: RegisterView },
   { path: "/forgot-password", name: "forgot-password", component: ForgotPasswordView },
   { path: "/reset-password", name: "reset-password", component: ResetPasswordView },
+  { path: "/changelog", name: "changelog", component: ChangelogView },
   {
     path: "/menu",
     name: "menu",

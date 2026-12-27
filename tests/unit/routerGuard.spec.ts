@@ -62,7 +62,7 @@ describe("guard do menu", () => {
     expect(router.currentRoute.value.name).toBe("dividendosRelatorios");
   });
 
-  it.each(["home", "login", "register", "forgot-password", "reset-password", "demo", "notFound"])(
+  it.each(["home", "login", "register", "forgot-password", "reset-password", "demo", "changelog", "notFound"])(
     "deixa a rota pública %s sem token",
     async (name) => {
       await router.push({ name });
